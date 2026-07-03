@@ -1,7 +1,11 @@
-import { getTenantConnection } from "../utills/tenantDbManager.js";
+import { getMasterConnection, getTenantConnection, MasterConn } from "../utills/tenantDbManager.js";
 import UserModel from "../models/masterdb/userModel.js";
-import HospitalModel from "../models/masterdb/hospital.js";
+// import HospitalModel from "../models/masterdb/hospital.js";
 import { lookupHospitalWithFallback } from "../utills/branchIndex.js";
+
+
+
+const HospitalModel = getMasterConnection(MasterConn)
 
 /**
  * Tenant Resolver Middleware
@@ -33,11 +37,11 @@ const tenantResolver = async (req, res, next) => {
                 hospitalId = userInDb.hospitalId.toString();
             } else if (req.user.role !== 'superadmin') {
                 // Zero-Knowledge Fallback: Find hospital that owns this user
-                const h = await HospitalModel.findOne({ 
+                const h = await HospitalModel.findOne({
                     $or: [{ staff: req.user.id }, { admins: req.user.id }],
-                    isDeleted: false 
+                    isDeleted: false
                 }).select('_id');
-                
+
                 if (h) hospitalId = h._id.toString();
             }
         }
@@ -73,9 +77,9 @@ const tenantResolver = async (req, res, next) => {
         next();
     } catch (error) {
         console.error("[TenantResolver] Error:", error.message);
-        return res.status(500).json({ 
-            message: "Failed to resolve hospital database", 
-            error: error.message 
+        return res.status(500).json({
+            message: "Failed to resolve hospital database",
+            error: error.message
         });
     }
 };

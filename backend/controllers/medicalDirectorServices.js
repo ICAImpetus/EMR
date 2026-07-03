@@ -1,10 +1,13 @@
 import bcrypt from "bcryptjs";
 import { generateToken } from "../utills/jwtToken.js";
 import UserModel from "../models/masterdb/userModel.js";
-import HospitalModel from "../models/masterdb/hospital.js";
-import { getTenantConnection } from "../utills/tenantDbManager.js";
+// import HospitalModel from "../models/masterdb/hospital.js";
+import { getMasterConnection, getTenantConnection, MasterConn } from "../utills/tenantDbManager.js";
 import { getPaginationOptions, formatPaginationResponse } from "../utills/pagination.js";
 
+
+
+const HospitalModel = getMasterConnection(MasterConn)
 
 export const getProfile = async (req, res) => {
     try {

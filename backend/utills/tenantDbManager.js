@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import HospitalModel from "../models/masterdb/hospital.js";
+// import HospitalModel from "../models/masterdb/hospital.js";
 import {
     branchSchema,
     departmentSchema,
@@ -14,9 +14,63 @@ import {
     doctorProfileSchema,
     assistantProfileSchema,
 } from "../models/tenantSchemas.js";
+import env from "../env.js";
 
 
 const tenantConnections = new Map();
+
+
+const connections = {};
+
+let masterConnection = null;
+
+export const getMasterConnection = async () => {
+    if (masterConnection) return masterConnection;
+
+    const uri = `${env.mongoUrl}/master?retryWrites=true&w=majority`; // master DB
+
+    masterConnection = await mongoose.createConnection(uri).asPromise();
+
+    console.log("Master DB Connected");
+
+
+    return masterConnection;
+};
+
+export const MasterConn = await getMasterConnection()
+
+
+export const getUsertModel = (conn) => {
+    if (!conn) {
+        throw new Error("DB Connection not found");
+    }
+    return conn.models.AdminAgentSchema || conn.model("AdminAgentSchema", AdminAgentSchema);
+};
+
+export const getHospitalModel = (conn) => {
+    if (!conn) {
+        throw new Error("DB Connection not found");
+    }
+    return conn.models.HospitalSchema || conn.model("HospitalSchema", HospitalSchema);
+};
+
+export const getAuditLogModel = (conn) => {
+    if (!conn) {
+        throw new Error("DB Connection not found");
+    }
+    return conn.models.AuditLogSchema || conn.model("AuditLogSchema", AuditLogSchema);
+};
+
+export const getSuggestionsModel = (conn) => {
+    if (!conn) {
+        throw new Error("DB Connection not found");
+    }
+
+    return (
+        conn.models.Suggestion ||
+        conn.model("Suggestion", Suggestion) // FIXED
+    );
+};
 
 /**
  * Generate a sanitized tenant database name from hospital name + code.
@@ -25,7 +79,7 @@ const tenantConnections = new Map();
 export function generateTenantDbName(hospitalName, hospitalCode) {
     const prefix = "e_"; // Even shorter prefix "e_" to maximize name space
     const cleanCode = (hospitalCode || "").toLowerCase().replace(/[^a-z0-9]/g, '').substring(0, 8);
-    
+
     // Sanitize hospital name
     let sanitized = hospitalName
         .toLowerCase()
@@ -37,7 +91,7 @@ export function generateTenantDbName(hospitalName, hospitalCode) {
     // Formula: prefix_len + name_len + 1 (for separator) + code_len <= 38
     const reservedChars = prefix.length + 1 + cleanCode.length;
     const maxNameLength = 38 - reservedChars;
-    
+
     sanitized = sanitized.substring(0, maxNameLength).replace(/_$/, '');
 
     const finalName = `${prefix}${sanitized}_${cleanCode}`;

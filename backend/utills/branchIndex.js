@@ -1,6 +1,7 @@
-import HospitalModel from "../models/masterdb/hospital.js";
-import { getTenantConnection } from "./tenantDbManager.js";
 
+import { getMasterConnection, getTenantConnection, MasterConn } from "./tenantDbManager.js";
+
+const HospitalModel = getMasterConnection(MasterConn)
 /**
  * BranchIndex — In-memory Map<branchId, hospitalId>
  *

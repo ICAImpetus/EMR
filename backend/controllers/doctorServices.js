@@ -1,15 +1,19 @@
 import UserModel from "../models/masterdb/userModel.js";
-import HospitalModel from "../models/masterdb/hospital.js";
+// import HospitalModel from "../models/masterdb/hospital.js";
 import bcrypt from "bcryptjs";
 import mongoose from "mongoose";
 import axios from "axios";
 import path from "path";
 import { createAuditLog } from "./auditLogServices.js";
-import { getTenantConnection } from "../utills/tenantDbManager.js";
+import { getMasterConnection, getTenantConnection, MasterConn } from "../utills/tenantDbManager.js";
 import { getPaginationOptions, formatPaginationResponse } from "../utills/pagination.js";
 import { renderPrescription } from "../utills/templateRenderer.js";
 import { getPatientSummary } from "../middlewares/getPatientSummary.js";
 import { notifyUser, connectedClients } from "../utills/socketManager.js";
+
+
+const HospitalModel = getMasterConnection(MasterConn)
+
 
 
 export const createDoctor = async (req, res) => {
@@ -292,7 +296,7 @@ export const editProfile = async (req, res) => {
             const isMatch = await bcrypt.compare(oldPassword, masterUser.password);
             if (!isMatch) return res.status(402).json({ message: "Incorrect Password" });
         }
-        
+
 
         // 1. Update Master User (allowlisted fields only)
         if (name) masterUser.name = name;
@@ -358,11 +362,11 @@ export const todayPatient = async (req, res) => {
                 initialAssementId: { $ne: null },
                 currentPrescriptionId: { $eq: null },
             })
-            .populate({ path: 'initialAssementId', model: TenantAssessment })
-            .sort({ updatedAt: -1 })
-            .skip(skip)
-            .limit(limit)
-            .lean(),
+                .populate({ path: 'initialAssementId', model: TenantAssessment })
+                .sort({ updatedAt: -1 })
+                .skip(skip)
+                .limit(limit)
+                .lean(),
 
             TenantPatient.countDocuments({
                 currentDoctorId: doctorId,
@@ -471,17 +475,17 @@ export const getAllPatientRecords = async (req, res) => {
 
         const [patients, total] = await Promise.all([
             TenantPatient.find(query).populate("initialAssementId currentPrescriptionId")
-            .populate({
-                path: "treatmentHistory",
-                populate: [
-                    { path: "prescriptionId", model: TenantPrescription },
-                    { path: "initialAssementId", model: TenantAssessment }
-                ]
-            })
-            .sort({ updatedAt: -1 })
-            .skip(skip)
-            .limit(limit)
-            .lean(),
+                .populate({
+                    path: "treatmentHistory",
+                    populate: [
+                        { path: "prescriptionId", model: TenantPrescription },
+                        { path: "initialAssementId", model: TenantAssessment }
+                    ]
+                })
+                .sort({ updatedAt: -1 })
+                .skip(skip)
+                .limit(limit)
+                .lean(),
             TenantPatient.countDocuments(query)
         ]);
 
@@ -825,7 +829,7 @@ export const savePatientSummary = async (req, res) => {
         if (!patientId || !summary) return res.status(400).json({ message: "Patient ID and summary are required" });
 
         if (!req.tenantModels) {
-            return res.status(400).json({ message: "Hospital context required"});
+            return res.status(400).json({ message: "Hospital context required" });
         }
 
         const { Patient: TenantPatient } = req.tenantModels;
@@ -865,7 +869,7 @@ export const callNextPatient = async (req, res) => {
         });
 
         console.log(`[DoctorCall] Doctor ID: ${doctorId}`);
-        
+
         const assignedPAs = await AssistantProfile.find({
             assignedDoctors: { $in: [new mongoose.Types.ObjectId(doctorId)] },
             isDeleted: false

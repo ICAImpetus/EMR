@@ -1,13 +1,15 @@
 import mongoose from "mongoose";
-import HospitalModel, { sanitizeHospital } from "../models/masterdb/hospital.js";
+// import HospitalModel, { sanitizeHospital } from "../models/masterdb/hospital.js";
 import UserModel from "../models/masterdb/userModel.js";
 import { getPatientSummary } from "../middlewares/getPatientSummary.js";
 import { auditLog } from "../middlewares/apiLogger.middleware.js";
-import { createTenantDb, getTenantConnection } from "../utills/tenantDbManager.js";
+import { createTenantDb, getMasterConnection, getTenantConnection, MasterConn } from "../utills/tenantDbManager.js";
 import { registerBranch, removeBranch as removeBranchFromIndex } from "../utills/branchIndex.js";
 import bcrypt from "bcryptjs";
 import { getPaginationOptions, formatPaginationResponse } from "../utills/pagination.js";
 
+
+const HospitalModel = getMasterConnection(MasterConn)
 export const getAllHospitals = async (req, res, next) => {
     try {
         let user = req.user;
@@ -22,7 +24,7 @@ export const getAllHospitals = async (req, res, next) => {
         }
         if (user.role === 'admin' || user.role === 'medicalDirector') {
             const profile = await UserModel.findById(user.id || user._id);
-            
+
             if (!profile) {
                 return res.status(404).json({ message: "User profile not found" });
             }
@@ -140,7 +142,7 @@ export const getBranchesByHospitalId = async (req, res, next) => {
         // Use tenant DB for branches
         const tenant = await getTenantConnection(hospitalId);
         const TenantBranch = tenant.models.Branch;
-        
+
         const { page, limit, skip } = getPaginationOptions(req);
         const query = { parentHospital: hospitalId, isDeleted: false };
 
@@ -311,7 +313,7 @@ export const updateHospital = async (req, res, next) => {
             return res.status(403).json({ message: "Access Denied: Only Super Administrators can update hospitals." });
         }
         const { hospitalId } = req.query;
-        
+
         // Allowlisted hospital update fields (Master DB)
         const HOSPITAL_ALLOWED = ['name', 'city', 'state', 'address', 'hospitalLogo', 'hospitalCode', 'contactPerson', 'contactNumber', 'email'];
         const updateData = {};
@@ -332,7 +334,7 @@ export const updateHospital = async (req, res, next) => {
                 const { LetterPad } = tenant.models;
                 let customLetterPad = req.body.customLetterPad;
                 if (typeof customLetterPad === 'string') customLetterPad = JSON.parse(customLetterPad);
-                
+
                 await LetterPad.findOneAndUpdate({}, { $set: customLetterPad }, { upsert: true });
             } catch (e) {
                 console.error(`[Tenant] Failed to update LetterPad for hospital ${hospitalId}:`, e.message);
@@ -613,9 +615,9 @@ export const getAllDepartmentsByBranch = async (req, res) => {
             doctors: (dept.doctors || []).map(id => userMap.get(id.toString())).filter(u => u)
         }));
 
-        return res.status(200).json({ 
-            message: "Success", 
-            ...formatPaginationResponse(merged, total, page, limit) 
+        return res.status(200).json({
+            message: "Success",
+            ...formatPaginationResponse(merged, total, page, limit)
         });
     } catch (error) {
         console.error("Error in getAllDepartmentsByBranch:", error.message);
@@ -636,10 +638,12 @@ export const assignDoctorToDepartment = async (req, res) => {
         const { DoctorProfile, Department: TenantDept } = req.tenantModels;
 
         const profile = await DoctorProfile.findOneAndUpdate(
-            { $or: [
-                { userId: mongoose.Types.ObjectId.isValid(doctorId) ? doctorId : null },
-                { _id: mongoose.Types.ObjectId.isValid(doctorId) ? doctorId : null }
-            ]},
+            {
+                $or: [
+                    { userId: mongoose.Types.ObjectId.isValid(doctorId) ? doctorId : null },
+                    { _id: mongoose.Types.ObjectId.isValid(doctorId) ? doctorId : null }
+                ]
+            },
             { $set: { department: departmentId } },
             { new: true }
         );
@@ -1205,7 +1209,7 @@ export const editHospital = async (req, res, next) => {
                     const { LetterPad } = tenant.models;
                     let customLetterPad = req.body.customLetterPad;
                     if (typeof customLetterPad === 'string') customLetterPad = JSON.parse(customLetterPad);
-                    
+
                     await LetterPad.findOneAndUpdate({}, { $set: customLetterPad }, { upsert: true });
                 } catch (e) {
                     console.error(`[Tenant] Failed to update LetterPad for hospital ${hospitalId}:`, e.message);

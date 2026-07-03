@@ -1,7 +1,10 @@
-import { getTenantConnection } from "../utills/tenantDbManager.js";
-import HospitalModel from "../models/masterdb/hospital.js";
+import { getMasterConnection, getTenantConnection, MasterConn } from "../utills/tenantDbManager.js";
+// import HospitalModel from "../models/masterdb/hospital.js";
 import { renderPrescription, getDefaultTemplateConfigs, buildPlaceholderData, replacePlaceholders, getClassicTemplate, getModernTemplate, getMinimalTemplate } from "../utills/templateRenderer.js";
 
+
+
+const HospitalModel = getMasterConnection(MasterConn)
 /**
  * Get the active prescription template for a hospital
  */

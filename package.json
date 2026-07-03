@@ -37,7 +37,7 @@
     "es-object-atoms": "^1.1.1",
     "escape-html": "^1.0.3",
     "etag": "^1.8.1",
-    "express": "^5.1.0",
+    "express": "^4.22.2",
     "express-rate-limit": "^8.5.2",
     "finalhandler": "^2.1.0",
     "flushwritable": "^1.0.0",
@@ -131,7 +131,7 @@
     "xtend": "^4.0.2"
   },
   "scripts": {
-    "start": "nodemon index.js",
+    "start": "nodemon backend/index.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],

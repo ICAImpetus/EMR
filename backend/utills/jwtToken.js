@@ -1,9 +1,10 @@
 import jwt from "jsonwebtoken";
 import UserModel from "../models/masterdb/userModel.js";
-import HospitalModel from "../models/masterdb/hospital.js";
+// import HospitalModel from "../models/masterdb/hospital.js";
 import bcrypt from "bcryptjs";
-import { getTenantConnection } from "./tenantDbManager.js";
+import { getMasterConnection, getTenantConnection, MasterConn } from "./tenantDbManager.js";
 
+const HospitalModel = getMasterConnection(MasterConn)
 
 export const generateToken = (user, hospitalId = null, branchId = null) => {
     try {
@@ -87,7 +88,7 @@ export const login = async (req, res) => {
             role: user.role,
             profile: {
                 ...profile,
-                hospitalId: resolvedHospitalId, 
+                hospitalId: resolvedHospitalId,
                 branchId: resolvedBranchId,
                 hospitalIds: user.hospitalIds || []
             },

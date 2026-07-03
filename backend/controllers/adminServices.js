@@ -2,9 +2,15 @@
 import bcrypt from "bcryptjs";
 import { generateToken } from "../utills/jwtToken.js";
 import UserModel from "../models/masterdb/userModel.js";
-import HospitalModel from "../models/masterdb/hospital.js";
+// import HospitalModel from "../models/masterdb/hospital.js";
 import mongoose from "mongoose";
 import { createAuditLog } from "./auditLogServices.js";
+import { getMasterConnection, MasterConn } from "../utills/tenantDbManager.js";
+
+
+
+
+const HospitalModel = getMasterConnection(MasterConn)
 
 export const login = async (req, res) => {
     try {
@@ -79,7 +85,7 @@ export const createMedicalDirector = async (req, res) => {
             status: true
         })
         await newMedicalDirector.save()
-        
+
         // Link to hospital if provided
         if (hospital) {
             await HospitalModel.findByIdAndUpdate(hospital, { $set: { medicalDirector: newMedicalDirector._id } });
