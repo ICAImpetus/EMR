@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 
-const hospitalSchema = new mongoose.Schema(
+export const HospitalSchema = new mongoose.Schema(
     {
         adminId: { type: mongoose.Types.ObjectId, ref: "userModel", index: true, default: null },
         name: { type: String, required: true },
