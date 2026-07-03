@@ -1,0 +1,217 @@
+/* --- FLOATING HEADER --- */
+.viewport-header {
+    background: white;
+    padding: 14px 30px;
+    border-radius: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.04);
+    border: 1px solid #ffffff;
+    flex-shrink: 0;
+}
+
+.viewport-header-left {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.viewport-headline {
+    font-size: 20px;
+    font-weight: 800;
+    color: #1e293b;
+    margin: 0;
+    letter-spacing: -0.5px;
+}
+
+.viewport-header-right {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+/* --- Notification Icon Styles --- */
+.header-action-icon {
+    position: relative;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f8fafc;
+    border-radius: 12px;
+    color: #64748b;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.header-action-icon:hover {
+    color: #256686;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+}
+
+.header-action-icon.has-new {
+    color: #ef4444;
+}
+
+.notification-dot {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 10px;
+    height: 10px;
+    background-color: #ef4444;
+    border: 2px solid white;
+    border-radius: 50%;
+    animation: notification-pop 0.3s ease-out forwards, pulse-red 2s infinite;
+}
+
+/* --- Notification Detail Popup --- */
+.notification-detail-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(0, 0, 0, 0.4);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999; /* Very high z-index */
+    animation: fadeIn 0.3s ease;
+}
+
+.notification-detail-card {
+    background: white;
+    width: 95%;
+    max-width: 400px;
+    padding: 30px;
+    border-radius: 20px;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+    transform-origin: center;
+    animation: scaleIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.notif-card-header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 25px;
+}
+
+.notif-icon-large {
+    font-size: 56px;
+    color: #ef4444;
+    animation: bounceSlow 2s infinite;
+}
+
+.notif-card-header h3 {
+    font-size: 22px;
+    font-weight: 800;
+    color: #111827;
+    margin: 0;
+}
+
+.notif-card-body {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.notif-card-body p {
+    font-size: 17px;
+    color: #374151;
+    line-height: 1.6;
+    margin-bottom: 10px;
+    font-weight: 500;
+}
+
+.notif-card-body small {
+    color: #6b7280;
+    font-size: 13px;
+    background: #f3f4f6;
+    padding: 4px 12px;
+    border-radius: 6px;
+}
+
+.notif-card-footer {
+    display: flex;
+    justify-content: center;
+}
+
+.notif-close-btn {
+    background: #ef4444;
+    color: white;
+    border: none;
+    padding: 12px 40px;
+    border-radius: 12px;
+    font-weight: 700;
+    font-size: 16px;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 0 4px 6px -1px rgba(239, 68, 68, 0.4);
+    width: 100%;
+}
+
+.notif-close-btn:hover {
+    background: #dc2626;
+    transform: translateY(-2px);
+    box-shadow: 0 10px 15px -3px rgba(239, 68, 68, 0.5);
+}
+
+/* --- Mobile Menu Toggle --- */
+.side-toggle-btn {
+    display: none;
+    flex-direction: column;
+    gap: 5px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 5px;
+}
+
+.side-toggle-btn span {
+    display: block;
+    width: 24px;
+    height: 2px;
+    background: #256686;
+    border-radius: 2px;
+}
+
+@media (max-width: 1024px) {
+    .side-toggle-btn {
+        display: flex;
+    }
+}
+
+/* Animations */
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes scaleIn {
+    from { transform: scale(0.8); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+}
+
+@keyframes bounceSlow {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-12px); }
+}
+
+@keyframes notification-pop {
+    0% { transform: scale(0.5); opacity: 0; }
+    80% { transform: scale(1.2); }
+    100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes pulse-red {
+    0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+    70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+}
