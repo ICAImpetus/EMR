@@ -1,6 +1,9 @@
 
 import AuditLog from "../models/masterdb/auditLogModel.js";
-import UserModel from "../models/masterdb/userModel.js";
+import { MasterConn, getUsertModel } from "../utills/tenantDbManager.js";
+// import UserModel from "../models/masterdb/userModel.js";
+
+const UserModel = getUsertModel()
 
 /**
  * Helper to record system level events

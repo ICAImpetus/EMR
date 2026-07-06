@@ -16,6 +16,8 @@ import {
 } from "../models/tenantSchemas.js";
 
 import env from "../env.js";
+import { HospitalSchema } from "../models/masterdb/hospital.js";
+import { UserSchema } from "../models/masterdb/userModel.js";
 
 
 const tenantConnections = new Map();
@@ -41,18 +43,15 @@ export const getMasterConnection = async () => {
 export const MasterConn = await getMasterConnection()
 
 
-export const getUsertModel = (conn) => {
-    if (!conn) {
-        throw new Error("DB Connection not found");
-    }
-    return conn.models.AdminAgentSchema || conn.model("AdminAgentSchema", AdminAgentSchema);
+export const getUsertModel = () => {
+    // if (!conn) {
+    //     throw new Error("DB Connection not found");
+    // }
+    return MasterConn.models.userModel || MasterConn.model("userModel", UserSchema);
 };
 
-export const getHospitalModel = (conn) => {
-    if (!conn) {
-        throw new Error("DB Connection not found");
-    }
-    return conn.models.HospitalSchema || conn.model("HospitalSchema", HospitalSchema);
+export const getHospitalModel = () => {
+    return MasterConn.models.hospitalModel || MasterConn.model("hospitalModel", HospitalSchema);
 };
 
 export const getAuditLogModel = (conn) => {

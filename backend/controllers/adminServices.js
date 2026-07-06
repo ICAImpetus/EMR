@@ -1,16 +1,16 @@
 
 import bcrypt from "bcryptjs";
 import { generateToken } from "../utills/jwtToken.js";
-import UserModel from "../models/masterdb/userModel.js";
+// import UserModel from "../models/masterdb/userModel.js";
 // import HospitalModel from "../models/masterdb/hospital.js";
 import mongoose from "mongoose";
 import { createAuditLog } from "./auditLogServices.js";
-import { getMasterConnection, MasterConn } from "../utills/tenantDbManager.js";
+import { getHospitalModel, getMasterConnection, getUsertModel, MasterConn } from "../utills/tenantDbManager.js";
 
 
 
-
-const HospitalModel = getMasterConnection(MasterConn)
+const UserModel = getUsertModel()
+const HospitalModel = getHospitalModel()
 
 export const login = async (req, res) => {
     try {

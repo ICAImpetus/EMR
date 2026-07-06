@@ -1,10 +1,11 @@
 import jwt from "jsonwebtoken";
-import UserModel from "../models/masterdb/userModel.js";
+// import UserModel from "../models/masterdb/userModel.js";
 // import HospitalModel from "../models/masterdb/hospital.js";
 import bcrypt from "bcryptjs";
-import { getMasterConnection, getTenantConnection, MasterConn } from "./tenantDbManager.js";
+import { getHospitalModel, getMasterConnection, getTenantConnection, getUsertModel, MasterConn } from "./tenantDbManager.js";
 
-const HospitalModel = getMasterConnection(MasterConn)
+const HospitalModel = getHospitalModel()
+const UserModel = getUsertModel()
 
 export const generateToken = (user, hospitalId = null, branchId = null) => {
     try {

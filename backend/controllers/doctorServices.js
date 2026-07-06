@@ -1,4 +1,4 @@
-import UserModel from "../models/masterdb/userModel.js";
+// import UserModel from "../models/masterdb/userModel.js";
 // import HospitalModel from "../models/masterdb/hospital.js";
 import bcrypt from "bcryptjs";
 import mongoose from "mongoose";

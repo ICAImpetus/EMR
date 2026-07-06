@@ -1,12 +1,12 @@
-import UserModel from "../models/masterdb/userModel.js";
+// import UserModel from "../models/masterdb/userModel.js";
 // import HospitalModel from "../models/masterdb/hospital.js";
 import bcrypt from "bcryptjs";
-import { getMasterConnection, getTenantConnection, MasterConn } from "../utills/tenantDbManager.js";
+import { getMasterConnection, getTenantConnection, getUsertModel, MasterConn } from "../utills/tenantDbManager.js";
 import { getPaginationOptions, formatPaginationResponse } from "../utills/pagination.js";
 
 
 
-
+const UserModel = getUsertModel()
 const HospitalModel = getMasterConnection(MasterConn)
 
 export const saveInitialAssessment = async (req, res, next) => {

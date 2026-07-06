@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { 
-  X, 
-  User, 
-  Mail, 
-  Lock, 
-  Phone, 
+import {
+  X,
+  User,
+  Mail,
+  Lock,
+  Phone,
   Briefcase,
   CheckCircle2,
   Clock,
@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { superAdminApi } from '../../../api/apiService';
 import { toast } from 'react-toastify';
-import './AddDoctorModal.css'; 
+import './AddDoctorModal.css';
 
 const AddPAModal = ({ isOpen, onClose, onSuccess, hospitalId, branchId, initialDoctorId = null, preSelectedDoctorName = "" }) => {
   const [loading, setLoading] = useState(false);
@@ -23,7 +23,6 @@ const AddPAModal = ({ isOpen, onClose, onSuccess, hospitalId, branchId, initialD
     contact: '',
     doctorId: initialDoctorId || '',
     shiftTiming: '',
-    experience: '',
     experience: '',
     qualification: '',
     whatsappNumber: '',
@@ -48,7 +47,8 @@ const AddPAModal = ({ isOpen, onClose, onSuccess, hospitalId, branchId, initialD
     else if (!formData.sameAsContact && formData.whatsappNumber && !/^\d{10}$/.test(formData.whatsappNumber)) newErrors["WhatsApp Number"] = "must be 10 digits";
 
     if (Object.keys(newErrors).length > 0) {
-      toast.error("Please fill all required fields correctly");
+      const errorMessages = Object.entries(newErrors).map(([field, message]) => `${field} ${message}`).join(', ');
+      toast.error(`Please fill all required fields correctly: ${errorMessages}`);
       // Note: AddPAModal currently doesn't use ValidationErrorDialog, but I'll add it if it's imported or just use toast for now as per current pattern.
       // Wait, let me check if I should add ValidationErrorDialog import.
       return;
@@ -62,7 +62,7 @@ const AddPAModal = ({ isOpen, onClose, onSuccess, hospitalId, branchId, initialD
         hospital: hospitalId,
         branch: branchId
       };
-      
+
       const res = await superAdminApi.createPA(payload);
       if (res.status === 201) {
         toast.success('Personal Assistant created successfully');
@@ -103,12 +103,12 @@ const AddPAModal = ({ isOpen, onClose, onSuccess, hospitalId, branchId, initialD
             <div className="form-grid">
               <div className="form-group">
                 <label>Full Name *</label>
-                <input 
-                  type="text" 
-                  name="name" 
-                  value={formData.name} 
-                  onChange={handleChange} 
-                  required 
+                <input
+                  type="text"
+                  name="name"
+                  value={formData.name}
+                  onChange={handleChange}
+                  required
                   placeholder="John Doe"
                 />
               </div>
@@ -116,12 +116,12 @@ const AddPAModal = ({ isOpen, onClose, onSuccess, hospitalId, branchId, initialD
                 <label>Email ID *</label>
                 <div className="input-with-icon">
                   <Mail size={18} />
-                  <input 
-                    type="email" 
-                    name="email" 
-                    value={formData.email} 
-                    onChange={handleChange} 
-                    required 
+                  <input
+                    type="email"
+                    name="email"
+                    value={formData.email}
+                    onChange={handleChange}
+                    required
                     placeholder="pa@example.com"
                   />
                 </div>
@@ -130,12 +130,12 @@ const AddPAModal = ({ isOpen, onClose, onSuccess, hospitalId, branchId, initialD
                 <label>Password *</label>
                 <div className="input-with-icon">
                   <Lock size={18} />
-                  <input 
-                    type="password" 
-                    name="password" 
-                    value={formData.password} 
-                    onChange={handleChange} 
-                    required 
+                  <input
+                    type="password"
+                    name="password"
+                    value={formData.password}
+                    onChange={handleChange}
+                    required
                     placeholder="••••••••"
                   />
                 </div>
@@ -144,18 +144,18 @@ const AddPAModal = ({ isOpen, onClose, onSuccess, hospitalId, branchId, initialD
                 <label>Contact Number *</label>
                 <div className="phone-input" style={{ display: 'flex', gap: '8px', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '8px' }}>
                   <span className="country-code" style={{ fontWeight: '600', color: '#64748b' }}>+91</span>
-                  <input 
-                    type="tel" 
-                    name="contact" 
-                    value={formData.contact} 
+                  <input
+                    type="tel"
+                    name="contact"
+                    value={formData.contact}
                     onChange={(e) => {
                       const value = e.target.value.replace(/\D/g, '').slice(0, 10);
-                      setFormData(prev => ({ 
-                        ...prev, 
+                      setFormData(prev => ({
+                        ...prev,
                         contact: value,
                         whatsappNumber: prev.sameAsContact ? value : prev.whatsappNumber
                       }));
-                    }} 
+                    }}
                     placeholder="9876543210"
                     style={{ border: 'none', outline: 'none', width: '100%' }}
                     required
@@ -166,13 +166,13 @@ const AddPAModal = ({ isOpen, onClose, onSuccess, hospitalId, branchId, initialD
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <label>WhatsApp Number</label>
                   <label style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '11px', cursor: 'pointer', color: 'var(--primary-color)' }}>
-                    <input 
-                      type="checkbox" 
-                      checked={formData.sameAsContact} 
+                    <input
+                      type="checkbox"
+                      checked={formData.sameAsContact}
                       onChange={(e) => {
                         const checked = e.target.checked;
-                        setFormData(prev => ({ 
-                          ...prev, 
+                        setFormData(prev => ({
+                          ...prev,
                           sameAsContact: checked,
                           whatsappNumber: checked ? prev.contact : prev.whatsappNumber
                         }));
@@ -183,14 +183,14 @@ const AddPAModal = ({ isOpen, onClose, onSuccess, hospitalId, branchId, initialD
                 </div>
                 <div className="phone-input" style={{ display: 'flex', gap: '8px', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '8px', background: formData.sameAsContact ? '#f8fafc' : 'white' }}>
                   <span className="country-code" style={{ fontWeight: '600', color: '#64748b' }}>+91</span>
-                  <input 
-                    type="tel" 
-                    name="whatsappNumber" 
-                    value={formData.sameAsContact ? formData.contact : formData.whatsappNumber} 
+                  <input
+                    type="tel"
+                    name="whatsappNumber"
+                    value={formData.sameAsContact ? formData.contact : formData.whatsappNumber}
                     onChange={(e) => {
                       const value = e.target.value.replace(/\D/g, '').slice(0, 10);
                       setFormData(prev => ({ ...prev, whatsappNumber: value }));
-                    }} 
+                    }}
                     placeholder="9876543210"
                     disabled={formData.sameAsContact}
                     style={{ border: 'none', outline: 'none', width: '100%', background: 'transparent' }}
@@ -213,11 +213,11 @@ const AddPAModal = ({ isOpen, onClose, onSuccess, hospitalId, branchId, initialD
                 <label>Shift Timing *</label>
                 <div className="input-with-icon">
                   <Clock size={18} />
-                  <input 
-                    type="text" 
-                    name="shiftTiming" 
-                    value={formData.shiftTiming} 
-                    onChange={handleChange} 
+                  <input
+                    type="text"
+                    name="shiftTiming"
+                    value={formData.shiftTiming}
+                    onChange={handleChange}
                     placeholder="e.g. 9 AM - 5 PM"
                     required
                   />
@@ -227,11 +227,11 @@ const AddPAModal = ({ isOpen, onClose, onSuccess, hospitalId, branchId, initialD
                 <label>Experience</label>
                 <div className="input-with-icon">
                   <Briefcase size={18} />
-                  <input 
-                    type="text" 
-                    name="experience" 
-                    value={formData.experience} 
-                    onChange={handleChange} 
+                  <input
+                    type="text"
+                    name="experience"
+                    value={formData.experience}
+                    onChange={handleChange}
                     placeholder="e.g. 2 years"
                   />
                 </div>
@@ -240,11 +240,11 @@ const AddPAModal = ({ isOpen, onClose, onSuccess, hospitalId, branchId, initialD
                 <label>Qualification</label>
                 <div className="input-with-icon">
                   <GraduationCap size={18} />
-                  <input 
-                    type="text" 
-                    name="qualification" 
-                    value={formData.qualification} 
-                    onChange={handleChange} 
+                  <input
+                    type="text"
+                    name="qualification"
+                    value={formData.qualification}
+                    onChange={handleChange}
                     placeholder="e.g. B.Sc Nursing"
                   />
                 </div>

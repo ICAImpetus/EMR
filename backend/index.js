@@ -55,7 +55,7 @@ const frontendDistPath = path.resolve(__dirname, '../frontend/dist');
 // ==========================================
 // 5. GLOBAL MIDDLEWARES
 // ==========================================
-app.set('trust proxy', true);
+app.set('trust proxy', 1);
 
 // CRITICAL FIX: Fallback to local address if process.env.Frontend_LINK_DEV is undefined
 const allowedOrigins = process.env.Frontend_LINK_DEV ? [process.env.Frontend_LINK_DEV] : ['http://localhost:3000'];

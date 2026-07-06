@@ -3,14 +3,14 @@ import { generateToken } from "../utills/jwtToken.js";
 // import HospitalModel from '../models/masterdb/hospital.js';
 // import UserModel from '../models/masterdb/userModel.js';
 import { createAuditLog } from './auditLogServices.js';
-import { getTenantConnection, getUsertModel, MasterConn } from '../utills/tenantDbManager.js';
+import { getHospitalModel, getTenantConnection, getUsertModel, MasterConn } from '../utills/tenantDbManager.js';
 import AuditLog from '../models/masterdb/auditLogModel.js';
 import { getPaginationOptions, formatPaginationResponse } from '../utills/pagination.js';
 
 
 
-const UserModel = getUsertModel(MasterConn)
-const HospitalModel = getHospitalModel(MasterConn)
+const UserModel = getUsertModel()
+const HospitalModel = getHospitalModel()
 
 export const signupSuperAdmin = async (req, res) => {
     try {

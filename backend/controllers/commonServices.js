@@ -1,15 +1,15 @@
 import mongoose from "mongoose";
 // import HospitalModel, { sanitizeHospital } from "../models/masterdb/hospital.js";
-import UserModel from "../models/masterdb/userModel.js";
+// import UserModel from "../models/masterdb/userModel.js";
 import { getPatientSummary } from "../middlewares/getPatientSummary.js";
 import { auditLog } from "../middlewares/apiLogger.middleware.js";
-import { createTenantDb, getMasterConnection, getTenantConnection, MasterConn } from "../utills/tenantDbManager.js";
+import { createTenantDb, getHospitalModel, getMasterConnection, getTenantConnection, getUsertModel, MasterConn } from "../utills/tenantDbManager.js";
 import { registerBranch, removeBranch as removeBranchFromIndex } from "../utills/branchIndex.js";
 import bcrypt from "bcryptjs";
 import { getPaginationOptions, formatPaginationResponse } from "../utills/pagination.js";
 
-
-const HospitalModel = getMasterConnection(MasterConn)
+const UserModel = getUsertModel()
+const HospitalModel = getHospitalModel()
 export const getAllHospitals = async (req, res, next) => {
     try {
         let user = req.user;
@@ -53,7 +53,7 @@ export const getAllHospitals = async (req, res, next) => {
         const { page, limit, skip } = getPaginationOptions(req);
 
         const [hospitals, total] = await Promise.all([
-            HospitalModel.find({ isDeleted: false, isPrimary: true })
+            HospitalModel.find({ isDeleted: false })
                 .sort({ updatedAt: -1 })
                 .populate('adminId')
                 .skip(skip)
@@ -168,8 +168,8 @@ export const getBranchesByHospitalId = async (req, res, next) => {
 };
 
 export const addHospital = async (req, res, next) => {
-    const session = await mongoose.startSession();
-    session.startTransaction();
+    let session;
+
 
     try {
         let {
@@ -226,7 +226,7 @@ export const addHospital = async (req, res, next) => {
 
         // Save tenant DB name on the hospital record
         newHospital.tenantDbName = tenantDbName;
-        await newHospital.save({ session });
+        await newHospital.save();
 
         // Create default PrescriptionTemplate in tenant DB
         const defaultTemplateData = {
@@ -288,7 +288,7 @@ export const addHospital = async (req, res, next) => {
 
         // Register branches in index
         createdBranches.forEach(b => registerBranch(b._id, newHospital._id));
-        await session.commitTransaction();
+        // await session.commitTransaction();
 
         return res.status(201).json({
             status: 201,
@@ -299,12 +299,13 @@ export const addHospital = async (req, res, next) => {
         });
 
     } catch (error) {
-        await session.abortTransaction();
+        // await session.abortTransaction();
         console.error("Error in addHospital:", error.message);
         next(error);
-    } finally {
-        session.endSession();
     }
+    //  /finally {
+    //     session.endSession();
+    // }
 };
 
 export const updateHospital = async (req, res, next) => {

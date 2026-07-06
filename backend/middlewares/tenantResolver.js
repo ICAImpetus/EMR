@@ -1,10 +1,10 @@
-import { getMasterConnection, getTenantConnection, MasterConn } from "../utills/tenantDbManager.js";
-import UserModel from "../models/masterdb/userModel.js";
+import { getMasterConnection, getTenantConnection, getUsertModel, MasterConn } from "../utills/tenantDbManager.js";
+// import UserModel from "../models/masterdb/userModel.js";
 // import HospitalModel from "../models/masterdb/hospital.js";
 import { lookupHospitalWithFallback } from "../utills/branchIndex.js";
 
 
-
+const UserModel = getUsertModel()
 const HospitalModel = getMasterConnection(MasterConn)
 
 /**

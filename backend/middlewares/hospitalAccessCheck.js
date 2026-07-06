@@ -1,5 +1,8 @@
-import UserModel from "../models/masterdb/userModel.js";
+// import UserModel from "../models/masterdb/userModel.js";
 
+import { getUsertModel, MasterConn } from "../utills/tenantDbManager.js";
+
+const UserModel = getUsertModel()
 /**
  * Centralized Hospital Access Check Middleware
  *
