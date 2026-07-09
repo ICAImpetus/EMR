@@ -178,17 +178,25 @@ const BranchDetail = () => {
         <div className="tabs-navigation-bar">
           <div className="tabs-switch">
             <button
-              className={`tab-trigger ${activeTab === 'doctors' ? 'active' : ''}`}
-              onClick={() => setActiveTab('doctors')}
-            >
-              <Users size={16} /> <span>Doctors</span>
-            </button>
-            <button
               className={`tab-trigger ${activeTab === 'departments' ? 'active' : ''}`}
               onClick={() => setActiveTab('departments')}
             >
               <Building size={16} /> <span>Departments</span>
             </button>
+            <button
+              className={`tab-trigger ${activeTab === 'doctors' ? 'active' : ''}`}
+              onClick={() => setActiveTab('doctors')}
+            >
+              <Users size={16} /> <span>Doctors</span>
+            </button>
+
+            <button
+              className={`tab-trigger ${activeTab === 'assistant' ? 'active' : ''}`}
+              onClick={() => setActiveTab('assistant')}
+            >
+              <Users size={16} /> <span>Personal Assistant</span>
+            </button>
+
           </div>
           <div className="controls-group">
             <div className="search-pill-input">
@@ -238,12 +246,22 @@ const BranchDetail = () => {
                 </>
               )
             ) : (
-              (currentUserRole === 'admin' || currentUserRole === 'superadmin' || currentUserRole === 'medicalDirector') && (
-                <button className="primary-add-btn" onClick={() => setIsDeptModalOpen(true)}>
-                  <Plus size={18} />
-                  <span>Add Department</span>
-                </button>
+              activeTab === "assistant" ? (
+                (currentUserRole === 'admin' || currentUserRole === 'superadmin' || currentUserRole === 'medicalDirector') && (
+                  <button className="primary-add-btn" onClick={() => setIsDeptModalOpen(true)}>
+                    <Plus size={18} />
+                    <span>Add Personal Assitant</span>
+                  </button>
+                )
+              ) : (
+                (currentUserRole === 'admin' || currentUserRole === 'superadmin' || currentUserRole === 'medicalDirector') && (
+                  <button className="primary-add-btn" onClick={() => setIsDeptModalOpen(true)}>
+                    <Plus size={18} />
+                    <span>Add Department</span>
+                  </button>
+                )
               )
+
             )}
           </div>
         </div>
@@ -276,26 +294,60 @@ const BranchDetail = () => {
             )}
           </div>
         ) : (
-          <div className="department-list-container">
-            {filteredDepartments.length > 0 ? (
-              filteredDepartments.map(dept => (
-                <DepartmentCard
-                  key={dept._id}
-                  department={dept}
-                  onAssignDoctor={(d) => {
-                    setSelectedDept(d);
-                    setIsAssignModalOpen(true);
-                  }}
-                />
-              ))
-            ) : (
-              <div className="empty-state">
-                <Building size={48} />
-                <h3>No Departments Found</h3>
-                <p>Create a department to organize your staff.</p>
+
+          activeTab === "assistant" ? (
+            <div className="doctor-list-container">
+              {loading ? (
+                <div className="loading-state">
+                  <div className="spinner"></div>
+                  <p>Loading Assistant...</p>
+                </div>
+              ) : filteredDoctors.length > 0 ? (
+                filteredDoctors.map(doctor => (
+                  <DoctorCard
+                    key={doctor._id}
+                    doctor={{
+                      ...doctor,
+                      onEdit: handleEditDoctor,
+                      onDelete: handleDeleteDoctor,
+                      onAddPA: handleAddPA
+                    }}
+                  />
+                ))
+              ) : (
+                <div className="empty-state">
+                  <Users size={48} />
+                  <h3>No Assistant Found</h3>
+                  <p>Start by adding a doctor to this branch.</p>
+                </div>
+              )}
+            </div>
+          ) :
+            (
+
+
+              <div className="department-list-container">
+                {filteredDepartments.length > 0 ? (
+                  filteredDepartments.map(dept => (
+                    <DepartmentCard
+                      key={dept._id}
+                      department={dept}
+                      onAssignDoctor={(d) => {
+                        setSelectedDept(d);
+                        setIsAssignModalOpen(true);
+                      }}
+                    />
+                  ))
+                ) : (
+                  <div className="empty-state">
+                    <Building size={48} />
+                    <h3>No Departments Found</h3>
+                    <p>Create a department to organize your staff.</p>
+                  </div>
+                )}
               </div>
-            )}
-          </div>
+            )
+
         )}
       </div>
 
@@ -309,7 +361,7 @@ const BranchDetail = () => {
         branchId={branchId}
         hospitalId={branchDetails.parentHospital?._id || branchDetails.hospitalId?._id || branchDetails.hospitalId}
         editUser={editDoctor}
-        // isEdit={isEdit}
+      // isEdit={isEdit}
       />
 
       <AddPAModal

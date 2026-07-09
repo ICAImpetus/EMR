@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 
-const customLetterPadSchema = new mongoose.Schema(
+export const customLetterPadSchema = new mongoose.Schema(
     {
         headerName: String,
         disclaimer: String,

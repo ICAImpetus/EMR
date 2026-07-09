@@ -3,7 +3,7 @@ import mongoose from "mongoose";
 // import UserModel from "../models/masterdb/userModel.js";
 import { getPatientSummary } from "../middlewares/getPatientSummary.js";
 import { auditLog } from "../middlewares/apiLogger.middleware.js";
-import { createTenantDb, getHospitalModel, getMasterConnection, getTenantConnection, getUsertModel, MasterConn } from "../utills/tenantDbManager.js";
+import { getBranchModel, getConnection, getDepartmentModel, getHospitalModel, getMasterConnection, getPrescriptionModel, getUsertModel, MasterConn } from "../utills/tenantDbManager.js";
 import { registerBranch, removeBranch as removeBranchFromIndex } from "../utills/branchIndex.js";
 import bcrypt from "bcryptjs";
 import { getPaginationOptions, formatPaginationResponse } from "../utills/pagination.js";
@@ -49,6 +49,8 @@ export const getAllHospitals = async (req, res, next) => {
                 data: hospitals
             });
         }
+
+
 
         const { page, limit, skip } = getPaginationOptions(req);
 
@@ -132,6 +134,9 @@ export const getBranchesByHospitalId = async (req, res, next) => {
             return res.status(400).json({ message: "Hospital ID is required" });
         }
         const hospital = await HospitalModel.findById(hospitalId);
+        console.log("hospitalId", hospitalId);
+        console.log("hsorpa", hospital);
+
 
         if (!hospital) {
             return res.status(404).json({ message: "Hospital not found" });
@@ -140,8 +145,9 @@ export const getBranchesByHospitalId = async (req, res, next) => {
         // Hospital access is now checked by hospitalAccessCheck middleware
 
         // Use tenant DB for branches
-        const tenant = await getTenantConnection(hospitalId);
-        const TenantBranch = tenant.models.Branch;
+
+        const conn = await getConnection(hospital?.tenantDbName);
+        const TenantBranch = getBranchModel(conn);
 
         const { page, limit, skip } = getPaginationOptions(req);
         const query = { parentHospital: hospitalId, isDeleted: false };
@@ -186,6 +192,17 @@ export const addHospital = async (req, res, next) => {
             branches
         } = req.body;
 
+        // check duplicate hospital code
+        const existingHospital = await HospitalModel.findOne({
+            hospitalCode: hospitalCode,
+        });
+
+        if (existingHospital) {
+            return res.status(400).json({
+                success: false,
+                message: "Hospital code already exists",
+            });
+        }
         if (typeof customLetterPad === "string") {
             try { customLetterPad = JSON.parse(customLetterPad); }
             catch (e) { customLetterPad = {}; }
@@ -207,6 +224,9 @@ export const addHospital = async (req, res, next) => {
             return res.status(403).json({ message: "Access Denied: Only Super Administrators can create hospitals." });
         }
 
+        const trimmedName = name.replace(/\s/g, "").toLowerCase();
+        const dbName = `${trimmedName}-${hospitalCode}`;
+
         const [newHospital] = await HospitalModel.create([{
             adminId: null,
             name,
@@ -219,14 +239,18 @@ export const addHospital = async (req, res, next) => {
             contactNumber,
             email,
             isPrimary: true,
+            tenantDbName: dbName
         }], { session });
 
-        const tenant = await createTenantDb(name, hospitalCode || newHospital._id.toString().slice(-6));
-        const tenantDbName = tenant.dbName;
+        const conn = await getConnection(dbName)
+        const Branch = getBranchModel(conn)
+        const PrescriptionTemplate = getPrescriptionModel(conn)
 
-        // Save tenant DB name on the hospital record
-        newHospital.tenantDbName = tenantDbName;
-        await newHospital.save();
+
+
+
+
+
 
         // Create default PrescriptionTemplate in tenant DB
         const defaultTemplateData = {
@@ -255,11 +279,9 @@ export const addHospital = async (req, res, next) => {
             defaultTemplateData.headerEmail = customLetterPad.headerEmail;
             defaultTemplateData.headerPhone = customLetterPad.headerPhone;
         }
-        await tenant.models.PrescriptionTemplate.create(defaultTemplateData);
+        await PrescriptionTemplate.create(defaultTemplateData);
 
         let createdBranches = [];
-
-        const TenantBranch = tenant.models.Branch;
         const mainBranchData = {
             parentHospital: newHospital._id,
             branchName: "Main Branch",
@@ -284,7 +306,7 @@ export const addHospital = async (req, res, next) => {
             branchesToInsert = branchesToInsert.concat(extraBranches);
         }
 
-        createdBranches = await TenantBranch.insertMany(branchesToInsert);
+        createdBranches = await Branch.insertMany(branchesToInsert);
 
         // Register branches in index
         createdBranches.forEach(b => registerBranch(b._id, newHospital._id));
@@ -322,6 +344,9 @@ export const updateHospital = async (req, res, next) => {
             if (req.body[key] !== undefined) updateData[key] = req.body[key];
         });
 
+
+
+
         // 1. Update Master DBrecord
         const updatedHospital = await HospitalModel.findByIdAndUpdate(hospitalId, updateData, { new: true });
         if (!updatedHospital) {
@@ -331,7 +356,8 @@ export const updateHospital = async (req, res, next) => {
         // 2. Update Tenant LetterPad if provided
         if (req.body.customLetterPad) {
             try {
-                const tenant = await getTenantConnection(hospitalId);
+
+                const tenant = await g(hospitalId);
                 const { LetterPad } = tenant.models;
                 let customLetterPad = req.body.customLetterPad;
                 if (typeof customLetterPad === 'string') customLetterPad = JSON.parse(customLetterPad);
@@ -422,6 +448,7 @@ export const getBranchById = async (req, res, next) => {
             const { lookupHospitalWithFallback } = await import("../utills/branchIndex.js");
             const hospitalId = await lookupHospitalWithFallback(branchId);
             if (hospitalId) {
+
                 const tenant = await getTenantConnection(hospitalId);
                 branch = await tenant.models.Branch.findById(branchId).populate('parentHospital');
             }
@@ -471,8 +498,8 @@ export const addBranch = async (req, res, next) => {
         }
 
         // Create branch in TENANT DB
-        const tenant = await getTenantConnection(hospitalId);
-        const TenantBranch = tenant.models.Branch;
+        const conn = await getConnection(hospital?.tenantDbName);
+        const TenantBranch = getBranchModel(conn);
         const newBranch = await TenantBranch.create({
             parentHospital: hospitalId,
             branchName,
@@ -586,39 +613,46 @@ export const addDepartments = async (req, res, next) => {
 
 export const getAllDepartmentsByBranch = async (req, res) => {
     try {
-        const { branchId } = req.query;
+
+        const { branchId, hospitalId } = req.query;
         if (!branchId) return res.status(400).json({ message: "Branch ID is required" });
 
-        if (!req.tenantModels) {
-            return res.status(400).json({ message: "Hospital context required" });
+        if (!hospitalId) {
+            return res.status(400).json({ message: "Hospital ID is required" });
         }
-        const { Department: TenantDept } = req.tenantModels;
+        const hospital = await HospitalModel.findById(hospitalId);
+        console.log("hospitalId", hospitalId);
+        console.log("hsorpa", hospital);
 
+
+        if (!hospital) {
+            return res.status(404).json({ message: "Hospital not found" });
+        }
+
+        // Hospital access is now checked by hospitalAccessCheck middleware
+
+        // Use tenant DB for branches
+
+        const conn = await getConnection(hospital?.tenantDbName);
+
+
+        const Department = getDepartmentModel(conn)
         const { page, limit, skip } = getPaginationOptions(req);
         const query = { branch: branchId, isDeleted: false };
 
         const [departments, total] = await Promise.all([
-            TenantDept.find(query)
+            Department.find(query)
                 .sort({ createdAt: -1 })
                 .skip(skip)
                 .limit(limit)
                 .lean(),
-            TenantDept.countDocuments(query)
+            Department.countDocuments(query)
         ]);
 
-        const doctorIds = [...new Set(departments.flatMap(dept => dept.doctors || []))];
-
-        const users = await UserModel.find({ _id: { $in: doctorIds } }).select('name').lean();
-        const userMap = new Map(users.map(u => [u._id.toString(), u]));
-
-        const merged = departments.map(dept => ({
-            ...dept,
-            doctors: (dept.doctors || []).map(id => userMap.get(id.toString())).filter(u => u)
-        }));
 
         return res.status(200).json({
             message: "Success",
-            ...formatPaginationResponse(merged, total, page, limit)
+            ...formatPaginationResponse(departments, total, page, limit)
         });
     } catch (error) {
         console.error("Error in getAllDepartmentsByBranch:", error.message);
@@ -1283,6 +1317,7 @@ export const validateMobileNo = async (req, res, next) => {
     try {
         // Use tenant DB if hospitalId is provided
         if (hospitalId) {
+
             const tenant = await getTenantConnection(hospitalId);
             const existPhone = await tenant.models.Patient.findOne({ phone: phone, isDeleted: false });
 

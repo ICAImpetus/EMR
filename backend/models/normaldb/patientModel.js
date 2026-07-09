@@ -4,7 +4,7 @@ const treatmentHistorySchema = new mongoose.Schema(
     {
         doctorId: {
             type: mongoose.Schema.Types.ObjectId,
-            ref: "userModel",
+            ref: "user",
             required: true
         },
 
@@ -53,7 +53,7 @@ const treatmentHistorySchema = new mongoose.Schema(
     { _id: false }
 );
 
-const patientSchema = new mongoose.Schema(
+export const patientSchema = new mongoose.Schema(
     {
         uid: String,
 
@@ -72,7 +72,7 @@ const patientSchema = new mongoose.Schema(
         /*CURRENT / LAST TREATMENT (FAST ACCESS) */
         currentDoctorId: {
             type: mongoose.Schema.Types.ObjectId,
-            ref: "userModel",
+            ref: "user",
             default: null
         },
 
@@ -84,7 +84,7 @@ const patientSchema = new mongoose.Schema(
 
         registerarId: {
             type: mongoose.Schema.Types.ObjectId,
-            ref: "userModel",
+            ref: "user",
             default: null
         },
 

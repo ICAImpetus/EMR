@@ -20,16 +20,16 @@ app.delete('/hospital/delete-hospital', verifyToken, tenantResolver, hospitalAcc
 app.get('/hospital/all-hospitals', verifyToken, getAllHospitals);
 
 // Branch CRUD
-app.post('/hospital/add-branch', verifyToken, tenantResolver, hospitalAccessCheck, asyncHandler(addBranch));
+app.post('/hospital/add-branch', verifyToken, addBranch);
 app.put('/hospital/update-branch', verifyToken, tenantResolver, hospitalAccessCheck, updateBranch);
 app.delete('/hospital/delete-branch', verifyToken, tenantResolver, hospitalAccessCheck, deleteBranch);
-app.get('/hospital/all-branches', verifyToken, tenantResolver, hospitalAccessCheck, getBranchesByHospitalId);
+app.get('/hospital/all-branches', verifyToken, getBranchesByHospitalId);
 app.get('/hospital/branch', verifyToken, tenantResolver, hospitalAccessCheck, getBranchById);
 
 // Department CRUD
 app.delete('/hospital/delete-department', verifyToken, tenantResolver, hospitalAccessCheck, deleteSingleDepartment)
 app.post('/hospital/new-department', verifyToken, tenantResolver, hospitalAccessCheck, addDepartments)
-app.get('/hospital/all-departments', verifyToken, tenantResolver, hospitalAccessCheck, getAllDepartmentsByBranch)
+app.get('/hospital/all-departments', verifyToken, getAllDepartmentsByBranch)
 app.put('/hospital/assign-doctor-department', verifyToken, tenantResolver, hospitalAccessCheck, assignDoctorToDepartment)
 
 // Patient

@@ -1,0 +1,36 @@
+import mongoose from "mongoose";
+
+export const doctorSchema = new mongoose.Schema({
+    userId: { type: mongoose.Schema.Types.ObjectId, ref: "user", required: true, unique: true },
+    hospitalId: { type: mongoose.Schema.Types.ObjectId, ref: "hospital", required: true },
+    branchId: { type: mongoose.Schema.Types.ObjectId, ref: "branch", required: true },
+    name: { type: String, required: true },
+    contact: String,
+    gender: String,
+    refId: String,
+    appointmentFees: { type: Number, default: 0 },
+    experience: { type: Number, default: 0 },
+    department: { type: mongoose.Schema.Types.ObjectId, ref: "Department" },
+    designation: String,
+    specialties: [String],
+    degrees: [String],
+    opdDays: [String],
+    timings: {
+        morning: { start: String, end: String },
+        evening: { start: String, end: String },
+    },
+    videoConsultation: {
+        enabled: { type: Boolean, default: false },
+        timeSlot: { start: String, end: String },
+        charges: Number,
+        days: [String],
+    },
+    masters: { type: String, enum: ["Surgeon", "Physician"] },
+    title: { type: String, default: "Dr." },
+    teleMedicine: { type: String, enum: ["Yes", "No"], default: "No" },
+    additionalInfo: String,
+    countryCode: String,
+    whatsappNumber: String,
+    opdNo: String,
+    isDeleted: { type: Boolean, default: false },
+}, { timestamps: true, versionKey: false });

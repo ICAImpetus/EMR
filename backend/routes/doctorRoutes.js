@@ -9,7 +9,7 @@ const app = express.Router()
 
 app.get('/all-illness-pharma', verifyToken, tenantResolver, getAllIllness)
 app.post('/create-doctor', verifyToken, createDoctor)
-app.get('/get-all-doctors-by-branch', verifyToken, tenantResolver, getAllDoctorsByBranch)
+app.get('/get-all-doctors-by-branch', verifyToken, getAllDoctorsByBranch)
 
 // app.post('create-hosptial', createHospital) 
 app.post('/save-prescribtion', verifyToken, tenantResolver, upload.single("prescriptionImage"), savePrescribtion)

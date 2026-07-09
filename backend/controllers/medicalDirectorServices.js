@@ -2,7 +2,7 @@ import bcrypt from "bcryptjs";
 import { generateToken } from "../utills/jwtToken.js";
 // import UserModel from "../models/masterdb/userModel.js";
 // import HospitalModel from "../models/masterdb/hospital.js";
-import { getMasterConnection, getTenantConnection, MasterConn, getUsertModel } from "../utills/tenantDbManager.js";
+import { getMasterConnection, MasterConn, getUsertModel } from "../utills/tenantDbManager.js";
 import { getPaginationOptions, formatPaginationResponse } from "../utills/pagination.js";
 
 

@@ -1,7 +1,7 @@
 import API, { COMMONAPI, PYTHONAPI } from "./axiosInstance";
 
 export const CommonApi = {
-  login: (data) => COMMONAPI.post("api/login", data)
+  login: (data) => COMMONAPI.post("/login", data)
 }
 
 export const personalAssistantApi = {
@@ -52,8 +52,8 @@ export const doctorApi = {
 }
 
 export const adminApi = {
-    getHospitals: (params) => API.get("/admin/hospital/all-hospitals", { params }),
-    getHospitalDashboardStats: (hospitalId) => API.get(`/admin/hospital-dashboard-stats?hospitalId=${hospitalId}`),
+  getHospitals: (params) => API.get("/admin/hospital/all-hospitals", { params }),
+  getHospitalDashboardStats: (hospitalId) => API.get(`/admin/hospital-dashboard-stats?hospitalId=${hospitalId}`),
 };
 
 export const superAdminApi = {
@@ -82,7 +82,7 @@ export const superAdminApi = {
   deleteUser: (userId) => API.delete(`/super-admin/admin/delete-admin?adminId=${userId}`),
   deleteGenericUser: (userId) => API.delete(`/super-admin/admin/delete-user?id=${userId}`),
   createPA: (paData) => API.post("/doctor/create-pa", paData),
-  createMedicalDirector: (mdData) => API.post("/super-admin/admin/add-admin", mdData), 
+  createMedicalDirector: (mdData) => API.post("/super-admin/admin/add-admin", mdData),
   getSystemLogs: (params) => API.get("/super-admin/admin/system-logs", { params }),
 }
 

@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 
-const vitalsSchema = new mongoose.Schema(
+export const vitalsSchema = new mongoose.Schema(
   {
     bp: { type: String },                // 120/80
     heartRate: { type: String },         // 72 bpm
@@ -14,7 +14,7 @@ const vitalsSchema = new mongoose.Schema(
   { _id: false }
 );
 
-const initialAssessmentSchema = new mongoose.Schema(
+export const initialAssessmentSchema = new mongoose.Schema(
   {
     patientId: {
       type: mongoose.Schema.Types.ObjectId,

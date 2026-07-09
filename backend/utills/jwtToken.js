@@ -2,7 +2,7 @@ import jwt from "jsonwebtoken";
 // import UserModel from "../models/masterdb/userModel.js";
 // import HospitalModel from "../models/masterdb/hospital.js";
 import bcrypt from "bcryptjs";
-import { getHospitalModel, getMasterConnection, getTenantConnection, getUsertModel, MasterConn } from "./tenantDbManager.js";
+import { getHospitalModel, getMasterConnection, getUsertModel, MasterConn } from "./tenantDbManager.js";
 
 const HospitalModel = getHospitalModel()
 const UserModel = getUsertModel()

@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 
 
-const illnessSchema = new mongoose.Schema({
+export const illnessSchema = new mongoose.Schema({
     illnessName: {
         type: String
     },

@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-const labtestSchema = new mongoose.Schema(
+export const labtestSchema = new mongoose.Schema(
   {
     key: "string",
     test: "string",

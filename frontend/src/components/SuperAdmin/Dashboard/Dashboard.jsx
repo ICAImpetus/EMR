@@ -13,12 +13,41 @@ import { superAdminApi } from '../../../api/apiService';
 import { useApi } from '../../../api/useApi';
 
 const COLORS = ['#2563eb', '#7c3aed', '#db2777', '#ea580c', '#16a34a', '#0891b2'];
-
+const defaultStats = [
+    {
+        id: "branch",
+        label: "Branches",
+        value: 0,
+        icon: GitBranch,
+        gradient: "linear-gradient(135deg, #0891b2, #06b6d4)",
+    },
+    {
+        id: "doc",
+        label: "Doctors",
+        value: 0,
+        icon: Stethoscope,
+        gradient: "linear-gradient(135deg, #2563eb, #3b82f6)",
+    },
+    {
+        id: "dept",
+        label: "Departments",
+        value: 0,
+        icon: Building2,
+        gradient: "linear-gradient(135deg, #ea580c, #f97316)",
+    },
+    {
+        id: "pat",
+        label: "Patients",
+        value: 0,
+        icon: ShieldCheck,
+        gradient: "linear-gradient(135deg, #dc2626, #ef4444)",
+    },
+];
 const SuperAdminDashboard = () => {
     const navigate = useNavigate();
     const [hospitals, setHospitals] = useState([]);
     const [selectedHospital, setSelectedHospital] = useState('');
-    const [stats, setStats] = useState([]);
+    const [stats, setStats] = useState(defaultStats);
     const [hospitalData, setHospitalData] = useState(null);
     const [loading, setLoading] = useState(true);
 
@@ -51,16 +80,33 @@ const SuperAdminDashboard = () => {
             const res = await fetchHospitalStats(hId);
             if (res?.data) {
                 const m = res.data;
-                setStats([
-                    { id: 'branch', label: 'Branches', value: m.counts.branchCount, icon: GitBranch, gradient: 'linear-gradient(135deg, #0891b2, #06b6d4)' },
-                    { id: 'doc', label: 'Doctors', value: m.counts.doctorCount, icon: Stethoscope, gradient: 'linear-gradient(135deg, #2563eb, #3b82f6)' },
-                    { id: 'dept', label: 'Departments', value: m.counts.departmentCount, icon: Building2, gradient: 'linear-gradient(135deg, #ea580c, #f97316)' },
-                    { id: 'pat', label: 'Patients', value: m.counts.patientCount, icon: ShieldCheck, gradient: 'linear-gradient(135deg, #dc2626, #ef4444)' },
-                ]);
+                if (m?.counts) {
+                    setStats([
+                        {
+                            ...defaultStats[0],
+                            value: m.counts.branchCount || 0,
+                        },
+                        {
+                            ...defaultStats[1],
+                            value: m.counts.doctorCount || 0,
+                        },
+                        {
+                            ...defaultStats[2],
+                            value: m.counts.departmentCount || 0,
+                        },
+                        {
+                            ...defaultStats[3],
+                            value: m.counts.patientCount || 0,
+                        },
+                    ]);
+                } else {
+                    setStats(defaultStats);
+                }
                 setHospitalData(m);
             }
         } catch (err) {
             console.error("Load stats error:", err);
+            setStats(defaultStats);
         } finally {
             setLoading(false);
         }
@@ -84,11 +130,11 @@ const SuperAdminDashboard = () => {
                         {selectedHospital ? `Viewing analytics for ${hospitals.find(h => h._id === selectedHospital)?.name}` : "Please select a hospital to view analytics."}
                     </p>
                 </div>
-                
+
                 <div className="sa-header-actions">
                     <div className="sa-filter-group">
                         <Filter size={16} />
-                        <select 
+                        <select
                             className="sa-hospital-select"
                             value={selectedHospital}
                             onChange={handleHospitalChange}
@@ -153,11 +199,11 @@ const SuperAdminDashboard = () => {
                             <ResponsiveContainer width="100%" height={300}>
                                 <BarChart data={hospitalData.branchwisePatients}>
                                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                                    <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fill: '#94a3b8', fontSize: 12}} />
-                                    <YAxis axisLine={false} tickLine={false} tick={{fill: '#94a3b8', fontSize: 12}} />
-                                    <Tooltip 
-                                        cursor={{fill: '#f8fafc'}}
-                                        contentStyle={{borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)'}}
+                                    <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#94a3b8', fontSize: 12 }} />
+                                    <YAxis axisLine={false} tickLine={false} tick={{ fill: '#94a3b8', fontSize: 12 }} />
+                                    <Tooltip
+                                        cursor={{ fill: '#f8fafc' }}
+                                        contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)' }}
                                     />
                                     <Bar dataKey="value" fill="#2563eb" radius={[6, 6, 0, 0]} barSize={40} />
                                 </BarChart>
@@ -184,10 +230,10 @@ const SuperAdminDashboard = () => {
                                             <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                                         ))}
                                     </Pie>
-                                    <Tooltip 
-                                        contentStyle={{borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)'}}
+                                    <Tooltip
+                                        contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)' }}
                                     />
-                                    <Legend verticalAlign="bottom" height={36} iconType="circle" wrapperStyle={{fontSize: '12px'}}/>
+                                    <Legend verticalAlign="bottom" height={36} iconType="circle" wrapperStyle={{ fontSize: '12px' }} />
                                 </PieChart>
                             </ResponsiveContainer>
                         </div>

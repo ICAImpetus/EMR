@@ -5,14 +5,14 @@ import mongoose from "mongoose";
 import axios from "axios";
 import path from "path";
 import { createAuditLog } from "./auditLogServices.js";
-import { getMasterConnection, getTenantConnection, MasterConn } from "../utills/tenantDbManager.js";
+import { getConnection, getDoctorModel, getHospitalModel, getMasterConnection, MasterConn } from "../utills/tenantDbManager.js";
 import { getPaginationOptions, formatPaginationResponse } from "../utills/pagination.js";
 import { renderPrescription } from "../utills/templateRenderer.js";
 import { getPatientSummary } from "../middlewares/getPatientSummary.js";
 import { notifyUser, connectedClients } from "../utills/socketManager.js";
 
 
-const HospitalModel = getMasterConnection(MasterConn)
+const HospitalModel = getHospitalModel()
 
 
 
@@ -177,30 +177,39 @@ export const getAllDoctorsByBranch = async (req, res) => {
         const { branchId, hospitalId } = req.query;
         if (!hospitalId) return res.status(400).json({ message: "Hospital ID is required" });
 
-        const tenant = await getTenantConnection(hospitalId);
-        const { DoctorProfile } = tenant.models;
+        // Validate IDs
+        if (
+            !branchId ||
+            !hospitalId ||
+            !mongoose.Types.ObjectId.isValid(branchId) ||
+            !mongoose.Types.ObjectId.isValid(hospitalId)
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Valid branchId and hospitalId are required",
+            });
+        }
 
+        // Check hospital (master DB)
+        const hospital = await HospitalModel.findById({
+            _id: hospitalId,
+            isDeleted: false,
+        }).select("tenantDbName").lean();
+
+        if (!hospital) {
+            return res.status(404).json({
+                success: false,
+                message: "Hospital not found",
+            });
+        }
+
+        // Get tenant DB connection
+        const conn = await getConnection(hospital?.tenantDbName);
         // 1. Fetch Tenant Profiles
-        const profiles = await DoctorProfile.find({ isDeleted: false }).lean();
-        const userIds = profiles.map(p => p.userId);
+        const Doctor = getDoctorModel(conn)
+        const profiles = await Doctor.find({ isDeleted: false }).lean();
 
-        // 2. Fetch Master Users (Manual Join)
-        const userQuery = { _id: { $in: userIds }, isDeleted: false };
-        if (branchId) userQuery.branchId = branchId;
-
-        const users = await UserModel.find(userQuery).select('email role status hospitalId branchId').lean();
-        const userMap = new Map(users.map(u => [u._id.toString(), u]));
-
-        // 3. Merge profiles with user data
-        const merged = profiles
-            .map(p => ({
-                ...p,
-                userId: userMap.get(p.userId.toString())
-            }))
-            .filter(d => d.userId)
-            .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-
-        return res.status(200).json({ message: "Success", data: merged });
+        return res.status(200).json({ message: "Success", data: profiles });
     } catch (error) {
         console.error("Error in getAllDoctorsByBranch:", error.message);
         return res.status(500).json({ message: "Internal Server Error", error: error.message });

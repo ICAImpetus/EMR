@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 
-const brancheSchema = new mongoose.Schema(
+export const branchSchema = new mongoose.Schema(
     {
         parentHospital: {
             type: mongoose.Types.ObjectId,

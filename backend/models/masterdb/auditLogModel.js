@@ -1,7 +1,7 @@
 
 import mongoose from "mongoose";
 
-const auditLogSchema = new mongoose.Schema({
+export const auditLogSchema = new mongoose.Schema({
   action: {
     type: String,
     required: true,
@@ -9,7 +9,7 @@ const auditLogSchema = new mongoose.Schema({
   },
   performedBy: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: 'userModel',
+    ref: 'user',
     required: true
   },
   performedByName: {
@@ -17,7 +17,7 @@ const auditLogSchema = new mongoose.Schema({
   },
   targetUser: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: 'userModel'
+    ref: 'user'
   },
   targetUserName: {
     type: String
@@ -40,7 +40,4 @@ const auditLogSchema = new mongoose.Schema({
     type: Date,
     default: Date.now
   }
-}, { timestamps: true });
-
-const AuditLog = mongoose.model("AuditLog", auditLogSchema);
-export default AuditLog;
+}, { timestamps: true, versionKey: false });

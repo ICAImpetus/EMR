@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 
 export const HospitalSchema = new mongoose.Schema(
     {
-        adminId: { type: mongoose.Types.ObjectId, ref: "userModel", index: true, default: null },
+        adminId: { type: mongoose.Types.ObjectId, ref: "user", index: true, default: null },
         name: { type: String, required: true },
         state: { type: String, default: null },
         city: { type: String, default: null },
@@ -25,8 +25,8 @@ export const HospitalSchema = new mongoose.Schema(
             type: Boolean,
             default: false,
         },
-        staff: [{ type: mongoose.Schema.Types.ObjectId, ref: 'userModel', index: true }],
-        admins: [{ type: mongoose.Schema.Types.ObjectId, ref: 'userModel', index: true }],
+        staff: [{ type: mongoose.Schema.Types.ObjectId, ref: 'user', index: true }],
+        admins: [{ type: mongoose.Schema.Types.ObjectId, ref: 'user', index: true }],
 
     },
     {

@@ -1,5 +1,5 @@
 
-import { getMasterConnection, getTenantConnection, MasterConn } from "./tenantDbManager.js";
+import { getBranchModel, getConnection, getMasterConnection, MasterConn } from "./tenantDbManager.js";
 
 const HospitalModel = getMasterConnection(MasterConn)
 /**
@@ -52,8 +52,10 @@ export async function buildIndex() {
 
         for (const h of hospitals) {
             try {
-                const tenant = await getTenantConnection(h._id);
-                const branches = await tenant.models.Branch.find({ isDeleted: false }).select("_id").lean();
+                const hospital = await HospitalModel.findById(h._id)?.select("tenantDbName")?.lean()
+                const conn = await getConnection(hospital?.tenantDbName);
+                const BranchModel = getBranchModel(conn)
+                const branches = await BranchModel.find({ isDeleted: false }).select("_id").lean();
                 for (const b of branches) {
                     branchMap.set(b._id.toString(), h._id.toString());
                     total++;

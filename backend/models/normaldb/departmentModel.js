@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 
 
-const departmentSchema = new mongoose.Schema({
+export const departmentSchema = new mongoose.Schema({
   name: {
     type: String,
     required: true,
@@ -10,7 +10,7 @@ const departmentSchema = new mongoose.Schema({
   doctors: [
     {
       type: mongoose.Schema.Types.ObjectId,
-      ref: "userModel",
+      ref: "user",
     }
 
   ],

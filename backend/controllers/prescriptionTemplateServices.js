@@ -1,4 +1,4 @@
-import { getMasterConnection, getTenantConnection, MasterConn } from "../utills/tenantDbManager.js";
+import { getMasterConnection, MasterConn } from "../utills/tenantDbManager.js";
 // import HospitalModel from "../models/masterdb/hospital.js";
 import { renderPrescription, getDefaultTemplateConfigs, buildPlaceholderData, replacePlaceholders, getClassicTemplate, getModernTemplate, getMinimalTemplate } from "../utills/templateRenderer.js";
 

@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 
-const medicationSchema = new mongoose.Schema({
+export const medicationSchema = new mongoose.Schema({
     medicine_name: {
         type: String,
         trim: true
@@ -13,6 +13,6 @@ const medicationSchema = new mongoose.Schema({
     },
 }, { timestamps: true, versionKey: false });
 
-const Medication = mongoose.model("Medication", medicationSchema);
+// const Medication = mongoose.model("Medication", medicationSchema);
 
 // export default Medication;

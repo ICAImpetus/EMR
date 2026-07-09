@@ -1,6 +1,4 @@
-
-import AuditLog from "../models/masterdb/auditLogModel.js";
-import { MasterConn, getUsertModel } from "../utills/tenantDbManager.js";
+import { MasterConn, getAuditLogModel, getUsertModel } from "../utills/tenantDbManager.js";
 // import UserModel from "../models/masterdb/userModel.js";
 
 const UserModel = getUsertModel()
@@ -18,6 +16,8 @@ export const createAuditLog = async (logData) => {
             UserModel.findById(performedBy).select('name'),
             targetUser ? UserModel.findById(targetUser).select('name role') : null
         ]);
+
+        const AuditLog = getAuditLogModel(MasterConn)
 
         const logEntry = new AuditLog({
             action,

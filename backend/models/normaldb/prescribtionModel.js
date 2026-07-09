@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 
 
-const prescribtionShehma = mongoose.Schema({
+export const prescribtionShehma = mongoose.Schema({
     patientId: {
         type: mongoose.Types.ObjectId,
         ref: 'patient'

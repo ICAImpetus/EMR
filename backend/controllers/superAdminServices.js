@@ -3,9 +3,10 @@ import { generateToken } from "../utills/jwtToken.js";
 // import HospitalModel from '../models/masterdb/hospital.js';
 // import UserModel from '../models/masterdb/userModel.js';
 import { createAuditLog } from './auditLogServices.js';
-import { getHospitalModel, getTenantConnection, getUsertModel, MasterConn } from '../utills/tenantDbManager.js';
-import AuditLog from '../models/masterdb/auditLogModel.js';
+import { getAuditLogModel, getBranchModel, getConnection, getDepartmentModel, getHospitalModel, getPatientModel, getUsertModel, MasterConn } from '../utills/tenantDbManager.js';
+// import AuditLog from '../models/masterdb/auditLogModel.js';
 import { getPaginationOptions, formatPaginationResponse } from '../utills/pagination.js';
+import mongoose from 'mongoose';
 
 
 
@@ -717,12 +718,31 @@ export const getAdminMetrices = async (req, res) => {
 export const getHospitalDashboardStats = async (req, res) => {
     try {
         const { hospitalId } = req.query;
-        if (!hospitalId) return res.status(400).json({ message: "hospitalId is required" });
+        if (!hospitalId || !mongoose.isValidObjectId(hospitalId)) return res.status(400).json({ message: "hospitalId is required" });
 
         // Hospital access check is now handled by hospitalAccessCheck middleware
 
-        const tenant = await getTenantConnection(hospitalId);
-        const { Branch, Department, Patient } = tenant.models;
+        // const tenant = await getTenantConnection(hospitalId);
+        const hospital = await HospitalModel.findOne({
+            _id: hospitalId,
+            isDeleted: false,
+        }).lean();
+
+        if (!hospital) {
+            return res.status(404).json({
+                success: false,
+                message: "Hospital not found",
+            });
+        }
+
+        console.log("tenant", hospital)
+        const conn = await getConnection(hospital.tenantDbName)
+        const Branch = getBranchModel(conn)
+        const Department = getDepartmentModel(conn)
+        const Patient = getPatientModel(conn)
+        const AuditLog = getAuditLogModel(conn)
+
+
 
         const [
             branchCount,
