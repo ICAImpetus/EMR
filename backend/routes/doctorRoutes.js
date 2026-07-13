@@ -7,7 +7,7 @@ import tenantResolver from "../middlewares/tenantResolver.js";
 
 const app = express.Router()
 
-app.get('/all-illness-pharma', verifyToken, tenantResolver, getAllIllness)
+app.get('/all-illness-phaddDarma', verifyToken, tenantResolver, getAllIllness)
 app.post('/create-doctor', verifyToken, createDoctor)
 app.get('/get-all-doctors-by-branch', verifyToken, getAllDoctorsByBranch)
 

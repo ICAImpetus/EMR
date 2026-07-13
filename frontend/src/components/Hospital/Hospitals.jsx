@@ -1,13 +1,13 @@
 import React, { useState, useEffect } from "react";
-import { 
-  Building2, 
-  MapPin, 
-  Phone, 
-  Mail, 
-  Search, 
-  Plus, 
-  MoreVertical, 
-  Trash2, 
+import {
+  Building2,
+  MapPin,
+  Phone,
+  Mail,
+  Search,
+  Plus,
+  MoreVertical,
+  Trash2,
   ShieldCheck,
   ChevronRight,
   Edit,
@@ -20,59 +20,33 @@ import { toast } from "react-toastify";
 import { useNavigate } from "react-router-dom";
 import Pagination from "../Common/Pagination";
 import "./Hospital.css";
+import { HospitalContextHook } from "../../Context/HospitalContext";
 
 export default function AllHospitals() {
   const navigate = useNavigate();
-  const [loading, setLoading] = useState(true);
+  // const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
-  const [hospitals, setHospitals] = useState([]);
+  // const [hospitals, setHospitals] = useState([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-  const [selectedHospital, setSelectedHospital] = useState(null);
+  // const [selectedHospital, setSelectedHospital] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [pagination, setPagination] = useState(null);
 
-  const role = localStorage.getItem("role");
-
-  const fetchHospitals = async (page = currentPage) => {
-    try {
-      setLoading(true);
-      const params = { page, limit: 10 };
-      const res = role === 'admin' 
-        ? await adminApi.getHospitals(params) 
-        : await superAdminApi.getHospitals(params);
-        
-      if (res.status === 200) {
-        setHospitals(res.data.data);
-        setPagination(res.data.pagination);
-      }
-    } catch (error) {
-      console.error("Error fetching hospitals:", error);
-      toast.error("Failed to load hospitals list");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchHospitals(currentPage);
-  }, [currentPage]);
+  const { hospitals, selectedHospital, setSelectedHospital, loading, refetchHospital, isSuperAdmin, isAdmin } = HospitalContextHook()
 
   const handlePageChange = (newPage) => {
     setCurrentPage(newPage);
   };
 
-  const filteredHospitals = hospitals.filter(hospital => 
+  const filteredHospitals = hospitals.filter(hospital =>
     hospital.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     (hospital.city || "").toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  const handleAddSuccess = () => {
-    fetchHospitals();
-  };
-  
-  const handleEditSuccess = () => {
-    fetchHospitals();
+
+  const handleEditSuccess = async () => {
+    await refetchHospital();
     setSelectedHospital(null);
   };
 
@@ -87,7 +61,7 @@ export default function AllHospitals() {
       const res = await superAdminApi.deleteHospital(hospitalId);
       if (res.status === 200) {
         toast.success("Hospital deleted successfully");
-        fetchHospitals();
+        await refetchHospital();
       }
     } catch (error) {
       console.error("Error deleting hospital:", error);
@@ -95,7 +69,7 @@ export default function AllHospitals() {
     }
   };
 
-  if (loading) {
+  if (loading?.hospitals) {
     return (
       <div className="loading-container">
         <div className="spinner"></div>
@@ -118,7 +92,7 @@ export default function AllHospitals() {
           </div>
           <div className="stats-actions">
             <div className="stats-pill">{filteredHospitals.length} Hospitals</div>
-            {role === 'superadmin' && (<button className="add-hospital-btn" onClick={() => setIsModalOpen(true)}><Plus size={18} /><span>Add</span></button>)}
+            {isSuperAdmin && (<button className="add-hospital-btn" onClick={() => setIsModalOpen(true)}><Plus size={18} /><span>Add</span></button>)}
           </div>
         </div>
       </div>
@@ -134,10 +108,10 @@ export default function AllHospitals() {
                 <h3>{hospital.name}</h3>
                 <span className="hospital-type">Hospital Hub</span>
               </div>
-              {role === 'superadmin' && (
-                <button 
-                  className="more-btn" 
-                  title="Edit Hospital" 
+              {isSuperAdmin && (
+                <button
+                  className="more-btn"
+                  title="Edit Hospital"
                   onClick={() => openEditModal(hospital)}
                 >
                   <Edit size={18} />
@@ -166,22 +140,24 @@ export default function AllHospitals() {
             </div>
 
             <div className="hospital-card-footer">
-              <button 
-                className="manage-btn" 
-                onClick={() => navigate(`/${role === 'admin' ? 'admin' : 'super-admin'}/hospital-branches/${hospital._id}`)}
+              <button
+                className="manage-btn"
+                onClick={() => navigate(`/${isAdmin ? 'admin' : 'super-admin'}/hospital-branches/${hospital._id}`)}
               >
                 <span>Branches</span>
                 <ChevronRight size={16} />
               </button>
-              <button 
-                className="template-btn" 
+              <button
+                className="template-btn"
                 // style={{ marginLeft: '10px', backgroundColor: '#eef2ff', color: '#4f46e5', borderColor: '#c7d2fe' }}
-                onClick={() => navigate(`/${role === 'admin' ? 'admin' : 'super-admin'}/prescription-template?hospitalId=${hospital._id}`)}
+                onClick={() => navigate(`/${isAdmin ? 'admin' : 'super-admin'}/prescription-template?hospitalId=${hospital._id}`)}
               >
                 <span>Rx Template</span>
                 <FileText size={16} />
               </button>
-              {role === 'superadmin' && (
+              {console.log("superadmin", isSuperAdmin)
+              }
+              {isSuperAdmin && (
                 <button className="delete-btn" title="Delete Hospital" onClick={() => handleDeleteHospital(hospital._id)}>
                   <Trash2 size={16} />
                 </button>
@@ -191,9 +167,9 @@ export default function AllHospitals() {
         ))}
       </div>
 
-      <Pagination 
-        pagination={pagination} 
-        onPageChange={handlePageChange} 
+      <Pagination
+        pagination={pagination}
+        onPageChange={handlePageChange}
       />
 
       {filteredHospitals.length === 0 && (
@@ -204,12 +180,12 @@ export default function AllHospitals() {
         </div>
       )}
 
-      <AddHospitalModal 
-        isOpen={isModalOpen} 
-        onClose={() => setIsModalOpen(false)} 
-        onSuccess={handleAddSuccess}
+      <AddHospitalModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        onSuccess={refetchHospital}
       />
-      
+
       {selectedHospital && (
         <EditHospitalModal
           isOpen={isEditModalOpen}

@@ -11,6 +11,7 @@ import {
 } from 'recharts';
 import { superAdminApi } from '../../../api/apiService';
 import { useApi } from '../../../api/useApi';
+import { HospitalContextHook } from '../../../Context/HospitalContext';
 
 const COLORS = ['#2563eb', '#7c3aed', '#db2777', '#ea580c', '#16a34a', '#0891b2'];
 const defaultStats = [
@@ -45,33 +46,35 @@ const defaultStats = [
 ];
 const SuperAdminDashboard = () => {
     const navigate = useNavigate();
-    const [hospitals, setHospitals] = useState([]);
-    const [selectedHospital, setSelectedHospital] = useState('');
+    // const [hospitals, setHospitals] = useState([]);
+    // const [selectedHospital, setSelectedHospital] = useState('');
     const [stats, setStats] = useState(defaultStats);
     const [hospitalData, setHospitalData] = useState(null);
     const [loading, setLoading] = useState(true);
 
-    const { request: fetchHospitalsList } = useApi(superAdminApi.getHospitals);
+    // const { request: fetchHospitalsList } = useApi(superAdminApi.getHospitals);
     const { request: fetchHospitalStats } = useApi(superAdminApi.getHospitalDashboardStats);
+    const { hospitals, selectedHospital, setSelectedHospital } = HospitalContextHook()
 
-    useEffect(() => {
-        const initData = async () => {
-            try {
-                const res = await fetchHospitalsList();
-                if (res?.data && res.data.length > 0) {
-                    setHospitals(res.data);
-                    const defaultHospId = res.data[0]._id;
-                    setSelectedHospital(defaultHospId);
-                    await loadStats(defaultHospId);
-                }
-            } catch (err) {
-                console.error("Init dashboard error:", err);
-            } finally {
-                setLoading(false);
-            }
-        };
-        initData();
-    }, []);
+    // useEffect(() => {
+    //     const initData = async () => {
+    //         try {
+    //             const res = await fetchHospitalsList();
+    //             if (res?.data && res.data.length > 0) {
+    //                 setHospitals(res.data);
+    //                 const defaultHospId = res.data[0]._id;
+    //                 setSelectedHospital(defaultHospId);
+    //                 await loadStats(defaultHospId);
+    //             }
+    //         } catch (err) {
+    //             console.error("Init dashboard error:", err);
+    //         } finally {
+    //             setLoading(false);
+    //         }
+    //     };
+    //     initData();
+    // }, []);
+
 
     const loadStats = async (hId) => {
         if (!hId) return;
@@ -117,6 +120,12 @@ const SuperAdminDashboard = () => {
         setSelectedHospital(val);
         loadStats(val);
     };
+
+    useEffect(() => {
+        if (selectedHospital) {
+            loadStats(selectedHospital)
+        }
+    }, [selectedHospital])
 
     if (loading && stats.length === 0) return <DashboardSkeleton />;
 

@@ -5,6 +5,7 @@ import { toast } from "react-toastify";
 import { useApi } from "../../api/useApi";
 import { CommonApi } from "../../api/apiService";
 import { Eye, EyeOff, Lock, Mail } from "lucide-react"; // Using lucide-react for professional icons
+import { UserContextHook } from "../../Context/UserContext";
 
 const Loginpage = () => {
   const navigate = useNavigate();
@@ -12,45 +13,13 @@ const Loginpage = () => {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
 
-  const { request: login, loading: isProcessing, error: apiError } = useApi(CommonApi.login);
+  const { loginUser, isProcessing, apiError } = UserContextHook()
+
 
   const handleLogin = async (e) => {
     e.preventDefault();
     if (!validation()) return;
-
-    try {
-      const res = await login({ email, password });
-
-      const { token, role, profile } = res || {};
-
-      if (!token || !role) {
-        throw new Error("Invalid login response");
-      }
-
-      localStorage.setItem("token", token);
-      localStorage.setItem("role", role);
-      localStorage.setItem("profile", JSON.stringify(profile));
-
-      toast.success("Login Success");
-
-      // role-based redirect
-      const roleRedirectMap = {
-        personalAssistant: "/pa",
-        doctor: "/dr",
-        superadmin: "/super-admin",
-        admin: "/admin",
-        medicalDirector: "/md",
-      };
-
-      navigate(roleRedirectMap[role] || "/login", { replace: true });
-
-    } catch (err) {
-      toast.error(
-        err.response?.data?.message ||
-        err.message ||
-        "Authentication failed"
-      );
-    }
+    await loginUser(email, password)
   };
 
   const validation = () => {

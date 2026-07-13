@@ -1,15 +1,15 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { 
-  X, 
-  User, 
-  Mail, 
-  Lock, 
-  Shield, 
-  Phone, 
-  Stethoscope, 
-  Award, 
-  Clock, 
-  Plus, 
+import {
+  X,
+  User,
+  Mail,
+  Lock,
+  Shield,
+  Phone,
+  Stethoscope,
+  Award,
+  Clock,
+  Plus,
   Trash2,
   Video,
   Monitor,
@@ -108,10 +108,10 @@ const AddDoctorModal = ({ isOpen, onClose, onSuccess, hospitalId, branchId, edit
           title: editUser.title || docObj.title || 'Dr.',
           name: editUser.name || docObj.name || '',
           email: editUser.email || docObj.email || '',
-          password: '', 
+          password: '',
           role: editUser.role || 'doctor',
           refId: editUser.refId || docObj.refId || '',
-          countryCode: '+91', 
+          countryCode: '+91',
           contactNumber: editUser.contact || docObj.contact || '',
           whatsappNumber: editUser.whatsappNumber || docObj.whatsappNumber || '',
           sameAsContact: (editUser.contact || docObj.contact) === (editUser.whatsappNumber || docObj.whatsappNumber) && !!(editUser.contact || docObj.contact),
@@ -125,22 +125,22 @@ const AddDoctorModal = ({ isOpen, onClose, onSuccess, hospitalId, branchId, edit
           teleMedicine: docObj.teleMedicine || editUser.teleMedicine || 'No',
           additionalInfo: docObj.additionalInfo || editUser.additionalInfo || '',
           timings: {
-            morning: { 
-              start: normalizeTime(timingsRaw.morning?.start), 
-              end: normalizeTime(timingsRaw.morning?.end) 
+            morning: {
+              start: normalizeTime(timingsRaw.morning?.start),
+              end: normalizeTime(timingsRaw.morning?.end)
             },
-            evening: { 
-              start: normalizeTime(timingsRaw.evening?.start), 
-              end: normalizeTime(timingsRaw.evening?.end) 
+            evening: {
+              start: normalizeTime(timingsRaw.evening?.start),
+              end: normalizeTime(timingsRaw.evening?.end)
             }
           },
           department: docObj.department?._id || docObj.department || editUser.department?._id || editUser.department || ''
         });
         if (docObj.department) {
-            setDeptSearchTerm(docObj.department.name || '');
+          setDeptSearchTerm(docObj.department.name || '');
         }
       }
-      
+
       if (branchId) {
         fetchDepartments();
       }
@@ -246,13 +246,13 @@ const AddDoctorModal = ({ isOpen, onClose, onSuccess, hospitalId, branchId, edit
     if (!formData.name) newErrors["Full Name"] = "is required";
     if (!formData.email) newErrors["Email ID"] = "is required";
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) newErrors["Email ID"] = "is invalid format";
-    if (!editUser && !formData.password) newErrors["Password"] = "is required"; 
+    if (!editUser && !formData.password) newErrors["Password"] = "is required";
     if (!formData.department) newErrors["Department"] = "selection is required";
     if (!formData.contactNumber) newErrors["Contact Number"] = "is required";
     else if (!/^\d{10}$/.test(formData.contactNumber)) newErrors["Contact Number"] = "must be 10 digits";
     if (formData.sameAsContact && !formData.contactNumber) newErrors["WhatsApp Number"] = "contact number is required for sync";
     else if (!formData.sameAsContact && formData.whatsappNumber && !/^\d{10}$/.test(formData.whatsappNumber)) newErrors["WhatsApp Number"] = "must be 10 digits";
-    
+
     if (!formData.experience) newErrors["Experience"] = "is required";
     if (!formData.consultationCharges) newErrors["Consultation Fee"] = "is required";
     if (formData.specialties.length === 0) newErrors["Specialties"] = "add at least one";
@@ -275,25 +275,25 @@ const AddDoctorModal = ({ isOpen, onClose, onSuccess, hospitalId, branchId, edit
         hospital: hospitalId,
         branch: branchId
       };
-      
+
       if (editUser) {
         // Prepare edit payload
         const editPayload = { ...payload };
         if (!editPayload.password) delete editPayload.password;
-        
+
         // Include specific doctorObject for backend
         editPayload.doctorObject = {
-            designation: formData.designation,
-            experience: formData.experience,
-            specialties: formData.specialties,
-            degrees: formData.degrees,
-            timings: formData.timings,
-            opdDays: formData.opdDays,
-            masters: formData.masters,
-            teleMedicine: formData.teleMedicine,
-            additionalInfo: formData.additionalInfo,
-            department: formData.department,
-            appointmentFees: formData.consultationCharges
+          designation: formData.designation,
+          experience: formData.experience,
+          specialties: formData.specialties,
+          degrees: formData.degrees,
+          timings: formData.timings,
+          opdDays: formData.opdDays,
+          masters: formData.masters,
+          teleMedicine: formData.teleMedicine,
+          additionalInfo: formData.additionalInfo,
+          department: formData.department,
+          appointmentFees: formData.consultationCharges
         };
         editPayload.appointmentFees = formData.consultationCharges;
         editPayload.contact = formData.contactNumber;
@@ -302,7 +302,7 @@ const AddDoctorModal = ({ isOpen, onClose, onSuccess, hospitalId, branchId, edit
         await superAdminApi.updateUser(editUser._id, editPayload);
         toast.success('Doctor updated successfully');
       } else {
-        const res = await superAdminApi.addDoctor(payload);
+        const res = await superAdminApi.addDoctor(hospitalId, branchId, payload);
         if (res.status === 201) {
           toast.success('Doctor created successfully');
         }
@@ -351,12 +351,12 @@ const AddDoctorModal = ({ isOpen, onClose, onSuccess, hospitalId, branchId, edit
               </div>
               <div className="form-group">
                 <label>Full Name *</label>
-                <input 
-                  type="text" 
-                  name="name" 
-                  value={formData.name} 
-                  onChange={handleChange} 
-                  required 
+                <input
+                  type="text"
+                  name="name"
+                  value={formData.name}
+                  onChange={handleChange}
+                  required
                   placeholder="John Doe"
                 />
               </div>
@@ -365,12 +365,12 @@ const AddDoctorModal = ({ isOpen, onClose, onSuccess, hospitalId, branchId, edit
                 <label>Email ID *</label>
                 <div className="input-with-icon">
                   <Mail size={18} />
-                  <input 
-                    type="email" 
-                    name="email" 
-                    value={formData.email} 
-                    onChange={handleChange} 
-                    required 
+                  <input
+                    type="email"
+                    name="email"
+                    value={formData.email}
+                    onChange={handleChange}
+                    required
                     placeholder="doctor@example.com"
                   />
                 </div>
@@ -379,12 +379,12 @@ const AddDoctorModal = ({ isOpen, onClose, onSuccess, hospitalId, branchId, edit
                 <label>Password *</label>
                 <div className="input-with-icon">
                   <Lock size={18} />
-                  <input 
-                    type="password" 
-                    name="password" 
-                    value={formData.password} 
-                    onChange={handleChange} 
-                    required 
+                  <input
+                    type="password"
+                    name="password"
+                    value={formData.password}
+                    onChange={handleChange}
+                    required
                     placeholder="••••••••"
                   />
                 </div>
@@ -395,8 +395,8 @@ const AddDoctorModal = ({ isOpen, onClose, onSuccess, hospitalId, branchId, edit
                 <div className="autocomplete-wrapper" ref={deptRef}>
                   <div className="input-with-icon">
                     <Building2 size={18} />
-                    <input 
-                      type="text" 
+                    <input
+                      type="text"
                       placeholder="Search or add department..."
                       value={deptSearchTerm}
                       onChange={(e) => {
@@ -406,14 +406,14 @@ const AddDoctorModal = ({ isOpen, onClose, onSuccess, hospitalId, branchId, edit
                       onFocus={() => setShowDeptSuggestions(true)}
                     />
                   </div>
-                  
+
                   {showDeptSuggestions && (
                     <div className="suggestions-list">
                       {departments
                         .filter(d => d.name.toLowerCase().includes(deptSearchTerm.toLowerCase()))
                         .map(dept => (
-                          <div 
-                            key={dept._id} 
+                          <div
+                            key={dept._id}
                             className="suggestion-item"
                             onClick={() => handleDepartmentSelect(dept)}
                           >
@@ -437,11 +437,11 @@ const AddDoctorModal = ({ isOpen, onClose, onSuccess, hospitalId, branchId, edit
                 <label>Designation</label>
                 <div className="input-with-icon">
                   <Briefcase size={18} />
-                  <input 
-                    type="text" 
-                    name="designation" 
-                    value={formData.designation} 
-                    onChange={handleChange} 
+                  <input
+                    type="text"
+                    name="designation"
+                    value={formData.designation}
+                    onChange={handleChange}
                     placeholder="Senior Surgeon"
                   />
                 </div>
@@ -456,19 +456,19 @@ const AddDoctorModal = ({ isOpen, onClose, onSuccess, hospitalId, branchId, edit
                 <label>Contact Number *</label>
                 <div className="phone-input">
                   <span className="country-code">+91</span>
-                  <input 
-                    type="tel" 
-                    name="contactNumber" 
-                    value={formData.contactNumber} 
+                  <input
+                    type="tel"
+                    name="contactNumber"
+                    value={formData.contactNumber}
                     onChange={(e) => {
                       const value = e.target.value.replace(/\D/g, '').slice(0, 10);
-                      setFormData(prev => ({ 
-                        ...prev, 
+                      setFormData(prev => ({
+                        ...prev,
                         contactNumber: value,
-                        whatsappNumber: prev.sameAsContact ? value : prev.whatsappNumber 
+                        whatsappNumber: prev.sameAsContact ? value : prev.whatsappNumber
                       }));
-                    }} 
-                    required 
+                    }}
+                    required
                     placeholder="9876543210"
                   />
                 </div>
@@ -477,13 +477,13 @@ const AddDoctorModal = ({ isOpen, onClose, onSuccess, hospitalId, branchId, edit
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <label>WhatsApp Number</label>
                   <label style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '11px', cursor: 'pointer', color: 'var(--primary-color)' }}>
-                    <input 
-                      type="checkbox" 
-                      checked={formData.sameAsContact} 
+                    <input
+                      type="checkbox"
+                      checked={formData.sameAsContact}
                       onChange={(e) => {
                         const checked = e.target.checked;
-                        setFormData(prev => ({ 
-                          ...prev, 
+                        setFormData(prev => ({
+                          ...prev,
                           sameAsContact: checked,
                           whatsappNumber: checked ? prev.contactNumber : prev.whatsappNumber
                         }));
@@ -494,14 +494,14 @@ const AddDoctorModal = ({ isOpen, onClose, onSuccess, hospitalId, branchId, edit
                 </div>
                 <div className="phone-input">
                   <span className="country-code">+91</span>
-                  <input 
-                    type="tel" 
-                    name="whatsappNumber" 
-                    value={formData.sameAsContact ? formData.contactNumber : formData.whatsappNumber} 
+                  <input
+                    type="tel"
+                    name="whatsappNumber"
+                    value={formData.sameAsContact ? formData.contactNumber : formData.whatsappNumber}
                     onChange={(e) => {
                       const value = e.target.value.replace(/\D/g, '').slice(0, 10);
                       setFormData(prev => ({ ...prev, whatsappNumber: value }));
-                    }} 
+                    }}
                     placeholder="9876543210"
                     disabled={formData.sameAsContact}
                   />
@@ -515,24 +515,24 @@ const AddDoctorModal = ({ isOpen, onClose, onSuccess, hospitalId, branchId, edit
             <div className="form-grid">
               <div className="form-group">
                 <label>Experience (Years) *</label>
-                <input 
-                  type="number" 
-                  name="experience" 
-                  value={formData.experience} 
-                  onChange={handleChange} 
-                  required 
+                <input
+                  type="number"
+                  name="experience"
+                  value={formData.experience}
+                  onChange={handleChange}
+                  required
                 />
               </div>
               <div className="form-group">
                 <label>Consultation Fee (₹) *</label>
                 <div className="input-with-icon">
                   <IndianRupee size={18} />
-                  <input 
-                    type="number" 
-                    name="consultationCharges" 
-                    value={formData.consultationCharges} 
-                    onChange={handleChange} 
-                    required 
+                  <input
+                    type="number"
+                    name="consultationCharges"
+                    value={formData.consultationCharges}
+                    onChange={handleChange}
+                    required
                   />
                 </div>
               </div>
@@ -541,9 +541,9 @@ const AddDoctorModal = ({ isOpen, onClose, onSuccess, hospitalId, branchId, edit
             <div className="tag-input-group">
               <label>Specialties</label>
               <div className="tag-input">
-                <input 
-                  type="text" 
-                  value={newSpecialty} 
+                <input
+                  type="text"
+                  value={newSpecialty}
                   onChange={(e) => setNewSpecialty(e.target.value)}
                   placeholder="Add specialty..."
                   onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addSpecialty())}
@@ -565,9 +565,9 @@ const AddDoctorModal = ({ isOpen, onClose, onSuccess, hospitalId, branchId, edit
             <div className="tag-input-group">
               <label>Degrees / Qualifications</label>
               <div className="tag-input">
-                <input 
-                  type="text" 
-                  value={newDegree} 
+                <input
+                  type="text"
+                  value={newDegree}
                   onChange={(e) => setNewDegree(e.target.value)}
                   placeholder="Add degree (MBBS, MD...)"
                   onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addDegree())}
@@ -593,8 +593,8 @@ const AddDoctorModal = ({ isOpen, onClose, onSuccess, hospitalId, branchId, edit
               <label>Available Days</label>
               <div className="days-grid">
                 {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map(day => (
-                  <button 
-                    key={day} 
+                  <button
+                    key={day}
                     type="button"
                     className={`day-btn ${formData.opdDays.includes(day) ? 'selected' : ''}`}
                     onClick={() => handleDayToggle(day)}
@@ -648,10 +648,10 @@ const AddDoctorModal = ({ isOpen, onClose, onSuccess, hospitalId, branchId, edit
             </div>
             <div className="form-group full-width">
               <label>Additional Information</label>
-              <textarea 
-                name="additionalInfo" 
-                value={formData.additionalInfo} 
-                onChange={handleChange} 
+              <textarea
+                name="additionalInfo"
+                value={formData.additionalInfo}
+                onChange={handleChange}
                 rows="3"
                 placeholder="Brief bio or notes..."
               ></textarea>
@@ -666,9 +666,9 @@ const AddDoctorModal = ({ isOpen, onClose, onSuccess, hospitalId, branchId, edit
           </div>
         </form>
       </div>
-      <ValidationErrorDialog 
-        isOpen={showErrorDialog} 
-        onClose={() => setShowErrorDialog(false)} 
+      <ValidationErrorDialog
+        isOpen={showErrorDialog}
+        onClose={() => setShowErrorDialog(false)}
         errors={validationErrors}
       />
     </div>

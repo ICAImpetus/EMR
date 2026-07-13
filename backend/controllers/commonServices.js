@@ -10,6 +10,67 @@ import { getPaginationOptions, formatPaginationResponse } from "../utills/pagina
 
 const UserModel = getUsertModel()
 const HospitalModel = getHospitalModel()
+
+
+export const getMe = async (req, res) => {
+    try {
+        const userId = req.user?.id
+        if (!userId) {
+            return res.status(400).json({
+                message: "Authentication failed. User ID not found in token.",
+                success: false,
+            });
+        }
+
+        const objectId = mongoose.Types.ObjectId.isValid(userId)
+            ? new mongoose.Types.ObjectId(userId)
+            : userId;
+        let userData = await UserModel.findOne({
+            _id: objectId,
+            isDeleted: { $ne: true },
+        })
+            .select("-password")
+            // .populate("hospitals.hospitalId", "name corporateAddress hospitallogo")
+            .lean();
+
+        if (!userData) {
+            return res.status(404).json({
+                message: "User not found in the database.",
+                success: false,
+            });
+        }
+        if (userData.refId !== null && userData.refId !== undefined && userData.hospitals && userData.hospitals.length > 0) {
+            const pop = (path, model) => ({ path, model });
+            const hosId = userData.hospitals[0].hospitalId
+            const hoa = await HospitalModel.findOne({ _id: hosId }).select("trimmedName").lean();
+            const conn = await getConnection(hoa.trimmedName);
+            const Department = getDepartmentModel(conn);
+            const DoctorModel = getDoctorModel(conn);
+            const doctorData = await DoctorModel.findOne({ _id: userData.refId }).populate(pop("department", Department))
+                // .select("name  username profilePicture branch contactNumber experience totalBookedPatients degrees customDegrees subDepartment timings designation title")
+                .select("-password -slots")
+                .lean(); // exclude heavy fields
+
+            if (userData) {
+                userData.refId = doctorData;
+            }
+        }
+
+        res.json({
+            message: "User profile successfully fetched",
+            data: userData,
+            success: true,
+        });
+    } catch (error) {
+
+        console.error("Error in fetching user profile:", error);
+        res.status(500).json({
+            message: "Internal server error while fetching profile",
+            success: false,
+            error: error
+        });
+    }
+};
 export const getAllHospitals = async (req, res, next) => {
     try {
         let user = req.user;
@@ -591,16 +652,23 @@ export const deleteHospital = async (req, res, next) => {
 export const addDepartments = async (req, res, next) => {
     try {
         const { departmentName, description, branchId } = req.body
+        const { hospitalId } = req.query
+
+        if (!hospitalId) {
+            return res.status(400).json({ message: "Hospital ID is required" });
+        }
+        if (!branchId) return res.status(400).json({ message: "Branch ID is required" });
+
+        const hospital = await HospitalModel.findById(hospitalId);
+        if (!hospital) {
+            return res.status(404).json({ message: "Hospital not found" });
+        }
         if (!departmentName) return res.status(400).json({ message: 'department name is required' })
         if (!branchId) return res.status(400).json({ message: 'branch ID is required' })
 
-        if (!req.tenantModels) {
-            return res.status(400).json({ message: "Hospital context required" });
-        }
-        const branch = await req.tenantModels.Branch.findById(branchId)
-        if (!branch) return res.status(400).json({ message: 'branch not found' })
-
-        const department = await req.tenantModels.Department.create({
+        const conn = await getConnection(hospital?.tenantDbName);
+        const Department = getDepartmentModel(conn)
+        const department = await Department.create({
             name: departmentName,
             branch: branchId,
             description,
@@ -621,21 +689,10 @@ export const getAllDepartmentsByBranch = async (req, res) => {
             return res.status(400).json({ message: "Hospital ID is required" });
         }
         const hospital = await HospitalModel.findById(hospitalId);
-        console.log("hospitalId", hospitalId);
-        console.log("hsorpa", hospital);
-
-
         if (!hospital) {
             return res.status(404).json({ message: "Hospital not found" });
         }
-
-        // Hospital access is now checked by hospitalAccessCheck middleware
-
-        // Use tenant DB for branches
-
         const conn = await getConnection(hospital?.tenantDbName);
-
-
         const Department = getDepartmentModel(conn)
         const { page, limit, skip } = getPaginationOptions(req);
         const query = { branch: branchId, isDeleted: false };
@@ -707,14 +764,20 @@ export const assignDoctorToDepartment = async (req, res) => {
 
 export const deleteSingleDepartment = async (req, res, next) => {
     try {
-        const { depId } = req.query;
+        const { depId, hospitalId } = req.query;
+        if (!hospitalId) {
+            return res.status(400).json({ message: "Hospital ID is required" });
+        }
         if (!depId) return res.status(400).json({ message: 'department ID is requried' });
 
-        if (!req.tenantModels) {
-            return res.status(400).json({ message: "Hospital context required" });
+        const hospital = await HospitalModel.findById(hospitalId);
+        if (!hospital) {
+            return res.status(404).json({ message: "Hospital not found" });
         }
 
-        const dept = await req.tenantModels.Department.findByIdAndUpdate(depId, { isDeleted: true }, { new: true });
+        const conn = await getConnection(hospital?.tenantDbName);
+        const Department = getDepartmentModel(conn)
+        const dept = await Department.findByIdAndUpdate(depId, { isDeleted: true }, { new: true });
         if (!dept) return res.status(404).json({ message: 'department not found' });
 
         return res.status(200).json({ message: 'success', status: 200, data: dept });
@@ -725,19 +788,25 @@ export const deleteSingleDepartment = async (req, res, next) => {
 
 export const updateSingleDepartment = async (req, res, next) => {
     try {
-        const { depId } = req.query;
-        if (!depId) return res.status(400).json({ message: 'department ID is required' });
+        const { depId, hospitalId } = req.query;
+        if (!hospitalId) {
+            return res.status(400).json({ message: "Hospital ID is required" });
+        }
+        if (!depId) return res.status(400).json({ message: 'department ID is requried' });
 
-        if (!req.tenantModels) {
-            return res.status(400).json({ message: "Hospital context required" });
+        const hospital = await HospitalModel.findById(hospitalId);
+        if (!hospital) {
+            return res.status(404).json({ message: "Hospital not found" });
         }
 
+        const conn = await getConnection(hospital?.tenantDbName);
+        const Department = getDepartmentModel(conn)
         // Allowlisted fields
         const DEPT_ALLOWED = ['name', 'description'];
         const updateData = {};
         DEPT_ALLOWED.forEach(key => { if (req.body[key] !== undefined) updateData[key] = req.body[key]; });
 
-        const dept = await req.tenantModels.Department.findByIdAndUpdate(depId, { $set: updateData }, { new: true });
+        const dept = await Department.findByIdAndUpdate(depId, { $set: updateData }, { new: true });
         if (!dept) return res.status(404).json({ message: 'department not found' });
 
         return res.status(200).json({ message: 'success', data: dept });
@@ -745,37 +814,6 @@ export const updateSingleDepartment = async (req, res, next) => {
         next(error)
     }
 }
-
-export const addSingleDoctor = async (req, res, next) => {
-    try {
-        // This is a legacy endpoint — doctor creation is handled by doctorServices.createDoctor
-        return res.status(400).json({ message: 'Use /doctor/create-doctor endpoint instead' });
-    } catch (error) {
-        next(error);
-    }
-}
-
-export const deleteSingleDoctor = async (req, res, next) => {
-    try {
-        const id = req.query.id
-        if (!id) return res.status(400).json({ message: 'doctor id is required' })
-        const doctor = await UserModel.findByIdAndUpdate(id, { $set: { isDeleted: true } }, { new: true })
-        if (!doctor) return res.status(400).json({ message: 'doctor not found' })
-        return res.status(200).json({ message: 'success', data: doctor });
-    } catch (error) {
-        next(error);
-    }
-}
-
-export const updateSingleDoctor = async (req, res, next) => {
-    try {
-        // Legacy endpoint — use /doctor/auth/edit-profile instead
-        return res.status(400).json({ message: 'Use /doctor/auth/edit-profile endpoint instead' });
-    } catch (error) {
-        next(error);
-    }
-}
-
 
 export const registerPatient = async (req, res, next) => {
     try {

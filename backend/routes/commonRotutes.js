@@ -1,7 +1,15 @@
 import express from "express";
 import { verifyToken } from "../utills/jwtToken.js";
 
-import { addBranch, addHospital, addDepartments, getAllDepartmentsByBranch, assignDoctorToDepartment, changePatientStatus, deleteHospital, deleteSingleDepartment, editHospital, findHospitalById, patientsByHospitalById, registerPatient, removeDoctorById, updateHospital, updateProfile, validateMobileNo, getAllIllness, updatePatient, getAllHospitals, getBranchesByHospitalId, getBranchById, updateBranch, deleteBranch } from "../controllers/commonServices.js";
+import {
+    addBranch, addHospital, addDepartments, getAllDepartmentsByBranch, assignDoctorToDepartment, changePatientStatus, deleteHospital, deleteSingleDepartment,
+    editHospital, findHospitalById, patientsByHospitalById,
+    registerPatient, removeDoctorById,
+    updateHospital, updateProfile, validateMobileNo,
+    getAllIllness, updatePatient, getAllHospitals, getBranchesByHospitalId,
+    getBranchById, updateBranch, deleteBranch,
+    getMe
+} from "../controllers/commonServices.js";
 import upload from "../middlewares/multer.js";
 import { asyncHandler } from "../middlewares/requestId.middleware.js";
 import tenantResolver from "../middlewares/tenantResolver.js";
@@ -12,6 +20,9 @@ import hospitalAccessCheck from "../middlewares/hospitalAccessCheck.js";
 const app = express();
 
 // Hospital CRUD
+
+app.get("/getMe", verifyToken, getMe)
+
 app.post('/hospital/addHospital', verifyToken, upload.fields([{ name: "watermarkImg", maxCount: 1 }]), addHospital);
 app.put('/hospital/edit-hospital', verifyToken, tenantResolver, hospitalAccessCheck, upload.none(), editHospital);
 app.get('/hospital/single-hospital', verifyToken, tenantResolver, hospitalAccessCheck, findHospitalById);
@@ -27,8 +38,8 @@ app.get('/hospital/all-branches', verifyToken, getBranchesByHospitalId);
 app.get('/hospital/branch', verifyToken, tenantResolver, hospitalAccessCheck, getBranchById);
 
 // Department CRUD
-app.delete('/hospital/delete-department', verifyToken, tenantResolver, hospitalAccessCheck, deleteSingleDepartment)
-app.post('/hospital/new-department', verifyToken, tenantResolver, hospitalAccessCheck, addDepartments)
+app.delete('/hospital/delete-department', verifyToken, deleteSingleDepartment)
+app.post('/hospital/new-department', verifyToken, addDepartments)
 app.get('/hospital/all-departments', verifyToken, getAllDepartmentsByBranch)
 app.put('/hospital/assign-doctor-department', verifyToken, tenantResolver, hospitalAccessCheck, assignDoctorToDepartment)
 

@@ -40,81 +40,110 @@ import TemplateManager from './components/Hospital/PrescriptionTemplate/Template
 
 // Login components
 import Loginpage from './components/Loginpage/LoginPage.jsx'
-import RedirectToDashboard from './components/Handler.jsx'
+import RedirectToDashboard, { ProtectedRoute, PublicRoute } from './components/Handler.jsx'
 import SystemLogs from './components/SystemLogs/SystemLogs.jsx'
-
+import { UserContextHook } from './Context/UserContext.jsx'
+import { GlobalHospitalContextProvider } from './Context/HospitalContext.jsx'
 
 function App() {
-  const [count, setCount] = useState(0)
+
+  const commonManagementRoutes = (
+    <>
+      <Route path="hospital-branches/:hospitalId" element={<Branches />} />
+      <Route path="branch-detail/:branchId" element={<BranchDetail />} />
+      <Route path="prescription-template" element={<TemplateManager />} />
+      <Route path="user-management" element={<Users />} />
+      <Route path="system-logs" element={<SystemLogs />} />
+    </>
+  );
+  const adminRoutes = (
+    <>
+      <Route index element={<AdminDashboard />} />
+      <Route path="dashboard" element={<AdminDashboard />} />
+      <Route path="hospitals" element={<Hospitals />} />
+      {commonManagementRoutes}
+    </>
+  );
+
+  const medicalDirectorRoutes = (
+    <>
+      <Route index element={<MDDashboard />} />
+      <Route path="dashboard" element={<MDDashboard />} />
+      <Route path="hospitals" element={<Hospitals />} />
+      {commonManagementRoutes}
+    </>
+  );
+
+  const superAdminRoutes = (
+    <>
+      <Route index element={<SuperAdminDashboard />} />
+      <Route path="dashboard" element={<SuperAdminDashboard />} />
+      <Route path="super-admin-hospitals" element={<Hospitals />} />
+      {commonManagementRoutes}
+    </>
+  );
+
+  const doctorRoutes = (
+    <>
+      <Route index element={<Dr_Dashboard />} />
+      <Route path="dashboard" element={<Dr_Dashboard />} />
+      <Route path="consultation_Queue" element={<Consultation_Queue />} />
+      <Route path="patientRecord" element={<PatientRecords />} />
+      <Route path="prescription" element={<PrescriptionManagement />} />
+      <Route path="setting" element={<Settings />} />
+    </>
+  );
+
+  const paRoutes = (
+    <>
+      <Route index element={<Pa_Dashboard />} />
+      <Route path="new_patientregister" element={<NewPatient />} />
+      <Route path="pa_initial_assessment" element={<Initialassessment />} />
+      <Route path="pa_setting" element={<PA_setting />} />
+      <Route path="patienthistory" element={<PatientHistory />} />
+    </>
+  );
+
+
 
   return (
     <Routes>
+      {/* Public Routes */}
+      <Route path="/" element={<RedirectToDashboard />} />
+      <Route path="/login" element={<Loginpage />} />
 
-      {/* Auth-Entry-Routes */}
-      <Route path='/' element={<RedirectToDashboard></RedirectToDashboard>}></Route>
-      <Route path='/login' element={<Loginpage />}></Route>
+      {/* Protected Routes */}
+      <Route element={<ProtectedRoute />}>
+        <Route
+          element={
+            <GlobalHospitalContextProvider>
+              <Sidebar />
+            </GlobalHospitalContextProvider>
+          }
+        >
+          <Route path="/pa">
+            {paRoutes}
+          </Route>
 
-      {/* Unified-App-Shell (Shared Sidebar) */}
+          <Route path="/dr">
+            {doctorRoutes}
+          </Route>
 
-      {/* PA-Routes */}
-      <Route path='/pa' element={<Sidebar />}>
-        <Route index element={<Pa_Dashboard />} />
-        <Route path='new_patientregister' element={<NewPatient />} />
-        <Route path='pa_initial_assessment' element={<Initialassessment />} />
-        <Route path='pa_setting' element={<PA_setting />} />
-        <Route path='patienthistory' element={<PatientHistory />} />
+          <Route path="/md">
+            {medicalDirectorRoutes}
+          </Route>
+
+          <Route path="/admin">
+            {adminRoutes}
+          </Route>
+
+          <Route path="/super-admin">
+            {superAdminRoutes}
+          </Route>
+        </Route>
       </Route>
-
-      {/* Dr-Routes */}
-      <Route path='/dr' element={<Sidebar />}>
-        <Route index element={<Dr_Dashboard />} />
-        <Route path='dashboard' element={<Dr_Dashboard />} />
-        <Route path='consultation_Queue' element={<Consultation_Queue />} />
-        <Route path='patientRecord' element={<PatientRecords />} />
-        <Route path='prescription' element={<PrescriptionManagement />} />
-        <Route path='setting' element={<Settings />} />
-      </Route>
-
-      {/* MD-Routes */}
-      <Route path='/md' element={<Sidebar />}>
-        <Route index element={<MDDashboard />} />
-        <Route path='dashboard' element={<MDDashboard />} />
-        <Route path='hospitals' element={<Hospitals />} />
-        <Route path='hospital-branches/:hospitalId' element={<Branches />} />
-        <Route path='branch-detail/:branchId' element={<BranchDetail />} />
-        <Route path='prescription-template' element={<TemplateManager />} />
-        <Route path='user-management' element={<Users />} />
-        <Route path='system-logs' element={<SystemLogs />} />
-      </Route>
-
-      {/* Admin-Routes */}
-      <Route path='/admin' element={<Sidebar />}>
-        <Route index element={<AdminDashboard />} />
-        <Route path='dashboard' element={<AdminDashboard />} />
-        <Route path='hospitals' element={<Hospitals />} />
-        <Route path='hospital-branches/:hospitalId' element={<Branches />} />
-        <Route path='branch-detail/:branchId' element={<BranchDetail />} />
-        <Route path='prescription-template' element={<TemplateManager />} />
-        <Route path='user-management' element={<Users />} />
-        <Route path='system-logs' element={<SystemLogs />} />
-      </Route>
-
-      {/* Super-Admin-Routes */}
-      <Route path='/super-admin' element={<Sidebar />}>
-        <Route index element={<SuperAdminDashboard />} />
-        <Route path='dashboard' element={<SuperAdminDashboard />} />
-        <Route path='super-admin-hospitals' element={<Hospitals />} />                                                                                                            
-        <Route path='hospital-branches/:hospitalId' element={<Branches />} />
-        <Route path='branch-detail/:branchId' element={<BranchDetail />} />
-        <Route path='prescription-template' element={<TemplateManager />} />
-        <Route path='user-management' element={<Users />} />
-        <Route path='system-logs' element={<SystemLogs />} />
-      </Route>
-
     </Routes>
-
-  )
+  );
 }
 
-export default App
-
+export default App;

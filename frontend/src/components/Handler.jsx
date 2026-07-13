@@ -1,5 +1,6 @@
 import { useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { Outlet, useNavigate } from "react-router-dom";
+import { UserContextHook } from "../Context/UserContext";
 
 const RedirectToDashboard = () => {
     const navigate = useNavigate();
@@ -40,3 +41,18 @@ const RedirectToDashboard = () => {
 };
 
 export default RedirectToDashboard;
+
+
+export const PublicRoute = () => {
+    const { currentUser } = UserContextHook();
+
+    return currentUser ? <Navigate to="/" replace /> : <Outlet />;
+};
+
+export const ProtectedRoute = () => {
+    const { currentUser } = UserContextHook();
+
+    return currentUser ? <Outlet /> : <Navigate to="/login" replace />;
+};
+
+
