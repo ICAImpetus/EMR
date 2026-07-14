@@ -138,6 +138,7 @@ export const getAllHospitals = async (req, res, next) => {
 export const getAllUsers = async (req, res, next) => {
     try {
         let user = req.user;
+        const { hospitalId } = req.query
         if (!user || (!user.id && !user._id)) {
             return res.status(401).json({ status: 401, message: "Unauthorized" });
         }
@@ -146,31 +147,20 @@ export const getAllUsers = async (req, res, next) => {
         if (!profile) {
             return res.status(404).json({ message: "Profile not found" });
         }
-        const role = profile.role;
-        let query = { isDeleted: false };
 
-        if (role === 'admin' || role === 'medicalDirector') {
-            const adminHospitalIds = profile.hospitalIds && profile.hospitalIds.length > 0
-                ? profile.hospitalIds
-                : (profile.hospitalId ? [profile.hospitalId] : []);
-
-            if (adminHospitalIds.length > 0) {
-                query.$or = [
-                    { hospitalId: { $in: adminHospitalIds } },
-                    { hospitalIds: { $in: adminHospitalIds } }
-                ];
-                query.role = { $nin: ['superadmin', 'admin'] };
-            } else {
-                return res.status(200).json({ status: 200, message: "Success", data: [] });
-            }
-        }
+        let query = {
+            isDeleted: false,
+            "hospitals.hospitalId": new mongoose.Types.ObjectId(hospitalId),
+        };
 
         const { page, limit, skip } = getPaginationOptions(req);
 
         const [users, total] = await Promise.all([
             UserModel.find(query)
                 .select('-password')
-                .populate('hospitalId hospitalIds')
+                .populate({
+                    path: "hospitals.hospitalId",
+                })
                 .sort({ createdAt: -1 })
                 .skip(skip)
                 .limit(limit),

@@ -15,11 +15,13 @@ import {
   Lock,
   Phone,
   Stethoscope,
+  Filter,
 } from "lucide-react";
 import "./Users.css";
 import { superAdminApi } from "../../api/apiService";
 import { UserCog } from "lucide-react";
 import Pagination from "../Common/Pagination";
+import { HospitalContextHook } from "../../Context/HospitalContext";
 
 const SearchableMultiSelect = ({
   options,
@@ -161,7 +163,6 @@ const SearchableMultiSelect = ({
 
 const Users = () => {
   const [users, setUsers] = useState([]);
-  const [hospitals, setHospitals] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const currentUserRole = localStorage.getItem("role"); // 'admin' or 'medicalDirector'
@@ -193,6 +194,10 @@ const Users = () => {
   const [selectedRole, setSelectedRole] = useState("all");
   const [isRoleDropdownOpen, setIsRoleDropdownOpen] = useState(false);
 
+  const { hospitals, selectedHospital, setSelectedHospital } = HospitalContextHook()
+
+  console.log("selectedHospital", selectedHospital);
+
   useEffect(() => {
     fetchInitialData();
   }, []);
@@ -200,14 +205,13 @@ const Users = () => {
   const fetchInitialData = async (page = currentPage) => {
     setLoading(true);
     try {
-      const [usersRes, hospitalsRes] = await Promise.all([
-        superAdminApi.getAllUsers({ page, limit: 10 }),
-        superAdminApi.getHospitals(),
+      const [usersRes] = await Promise.all([
+        superAdminApi.getAllUsers({ page, limit: 10, selectedHospital }),
       ]);
 
       setUsers(usersRes.data.data || []);
       setPagination(usersRes.data.pagination);
-      setHospitals(hospitalsRes.data.data || []);
+
     } catch (err) {
       console.error("Error fetching users:", err);
       setError("Failed to load user management data. Please try again.");
@@ -295,7 +299,7 @@ const Users = () => {
       );
       alert(
         err.response?.data?.message ||
-          (isEditMode ? "Failed to update user" : "Failed to create user."),
+        (isEditMode ? "Failed to update user" : "Failed to create user."),
       );
     } finally {
       setIsSubmitting(false);
@@ -407,6 +411,13 @@ const Users = () => {
       .slice(0, 2);
   };
 
+  const handleHospitalChange = (e) => {
+    const val = e.target.value;
+    setSelectedHospital(val);
+
+  };
+
+
   if (loading && users.length === 0) {
     return (
       <div className="user-management-loading">
@@ -415,6 +426,8 @@ const Users = () => {
       </div>
     );
   }
+
+
 
   return (
     <div className="user-management-container">
@@ -433,7 +446,7 @@ const Users = () => {
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
-          <div className="filter-actions" style={{ position: "relative" }}>
+          <div className="filter-actions" style={{ position: "absolute", display: 'flex', justifyContent: "center", alignItems: "center" }}>
             <button
               className="secondary-action-btn"
               onClick={() => setIsRoleDropdownOpen(!isRoleDropdownOpen)}
@@ -448,8 +461,11 @@ const Users = () => {
                   : formatRoleName(selectedRole)}
               </span>
             </button>
+            {/* <Filter size={16} /> */}
 
-            {isRoleDropdownOpen && (
+
+
+            {isRoleDropdownOpen === true && (
               <div
                 className="filter-dropdown"
                 style={{
@@ -505,6 +521,20 @@ const Users = () => {
                 ))}
               </div>
             )}
+          </div>
+
+
+          <div className="sa-filter-group">
+            <select
+              className="sa-hospital-select"
+              value={selectedHospital}
+              onChange={handleHospitalChange}
+            >
+              {!selectedHospital && <option value="">Select Hospital</option>}
+              {hospitals.map(h => (
+                <option key={h._id} value={h._id}>{h.name}</option>
+              ))}
+            </select>
           </div>
           <button className="add-user-btn" onClick={() => setIsModalOpen(true)}>
             <UserPlus size={18} />
@@ -618,9 +648,9 @@ const Users = () => {
           </table>
         </div>
 
-        <Pagination 
-          pagination={pagination} 
-          onPageChange={handlePageChange} 
+        <Pagination
+          pagination={pagination}
+          onPageChange={handlePageChange}
         />
 
         {filteredUsers.length === 0 && (
@@ -785,76 +815,76 @@ const Users = () => {
                       <label>Contact Number</label>
                       <div className="input-with-icon">
                         <div style={{ display: 'flex', width: '100%', gap: '8px' }}>
-                           <span style={{ 
-                                background: '#f8fafc', 
-                                border: '1px solid #e2e8f0', 
-                                padding: '0 10px', 
-                                borderRadius: '8px',
-                                display: 'flex',
-                                alignItems: 'center',
-                                fontWeight: '600',
-                                color: '#64748b'
-                           }}>+91</span>
-                           <input
+                          <span style={{
+                            background: '#f8fafc',
+                            border: '1px solid #e2e8f0',
+                            padding: '0 10px',
+                            borderRadius: '8px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            fontWeight: '600',
+                            color: '#64748b'
+                          }}>+91</span>
+                          <input
                             type="tel"
                             required
                             placeholder="10-digit number"
                             value={formData.contact}
                             onChange={(e) => {
-                                const val = e.target.value.replace(/\D/g, '').slice(0, 10);
-                                setFormData({ 
-                                    ...formData, 
-                                    contact: val,
-                                    whatsappNumber: formData.sameAsContact ? val : formData.whatsappNumber
-                                });
+                              const val = e.target.value.replace(/\D/g, '').slice(0, 10);
+                              setFormData({
+                                ...formData,
+                                contact: val,
+                                whatsappNumber: formData.sameAsContact ? val : formData.whatsappNumber
+                              });
                             }}
                             style={{ flex: 1 }}
-                            />
+                          />
                         </div>
                       </div>
                     </div>
                     <div className="form-group">
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                         <label>WhatsApp Number</label>
-                         <label style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '11px', cursor: 'pointer', color: 'var(--primary-color)' }}>
-                            <input 
-                                type="checkbox" 
-                                checked={formData.sameAsContact}
-                                onChange={(e) => {
-                                    const checked = e.target.checked;
-                                    setFormData({
-                                        ...formData,
-                                        sameAsContact: checked,
-                                        whatsappNumber: checked ? formData.contact : formData.whatsappNumber
-                                    });
-                                }}
-                            />
-                            Same as Contact
-                         </label>
+                        <label>WhatsApp Number</label>
+                        <label style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '11px', cursor: 'pointer', color: 'var(--primary-color)' }}>
+                          <input
+                            type="checkbox"
+                            checked={formData.sameAsContact}
+                            onChange={(e) => {
+                              const checked = e.target.checked;
+                              setFormData({
+                                ...formData,
+                                sameAsContact: checked,
+                                whatsappNumber: checked ? formData.contact : formData.whatsappNumber
+                              });
+                            }}
+                          />
+                          Same as Contact
+                        </label>
                       </div>
                       <div className="input-with-icon">
                         <div style={{ display: 'flex', width: '100%', gap: '8px' }}>
-                           <span style={{ 
-                                background: '#f8fafc', 
-                                border: '1px solid #e2e8f0', 
-                                padding: '0 10px', 
-                                borderRadius: '8px',
-                                display: 'flex',
-                                alignItems: 'center',
-                                fontWeight: '600',
-                                color: '#64748b'
-                           }}>+91</span>
-                           <input
+                          <span style={{
+                            background: '#f8fafc',
+                            border: '1px solid #e2e8f0',
+                            padding: '0 10px',
+                            borderRadius: '8px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            fontWeight: '600',
+                            color: '#64748b'
+                          }}>+91</span>
+                          <input
                             type="tel"
                             placeholder="10-digit number"
                             value={formData.sameAsContact ? formData.contact : formData.whatsappNumber}
                             disabled={formData.sameAsContact}
                             onChange={(e) => {
-                                const val = e.target.value.replace(/\D/g, '').slice(0, 10);
-                                setFormData({ ...formData, whatsappNumber: val });
+                              const val = e.target.value.replace(/\D/g, '').slice(0, 10);
+                              setFormData({ ...formData, whatsappNumber: val });
                             }}
                             style={{ flex: 1 }}
-                            />
+                          />
                         </div>
                       </div>
                     </div>
@@ -898,13 +928,13 @@ const Users = () => {
                         disabledOptions={
                           formData.role === "admin"
                             ? hospitals
-                                .filter(
-                                  (h) =>
-                                    h.adminId &&
-                                    h.adminId.role !== "superadmin" &&
-                                    h.adminId._id !== editUserId,
-                                )
-                                .map((h) => h._id)
+                              .filter(
+                                (h) =>
+                                  h.adminId &&
+                                  h.adminId.role !== "superadmin" &&
+                                  h.adminId._id !== editUserId,
+                              )
+                              .map((h) => h._id)
                             : []
                         }
                         editUserId={editUserId}
@@ -941,24 +971,24 @@ const Users = () => {
 
                     {(formData.role === "admin" ||
                       formData.role === "personalAssistant") && (
-                      <div className="form-group full-width">
-                        <label>Years of Experience</label>
-                        <div className="input-with-icon">
-                          <Briefcase size={18} />
-                          <input
-                            type="number"
-                            placeholder="e.g. 5"
-                            value={formData.experience}
-                            onChange={(e) =>
-                              setFormData({
-                                ...formData,
-                                experience: e.target.value,
-                              })
-                            }
-                          />
+                        <div className="form-group full-width">
+                          <label>Years of Experience</label>
+                          <div className="input-with-icon">
+                            <Briefcase size={18} />
+                            <input
+                              type="number"
+                              placeholder="e.g. 5"
+                              value={formData.experience}
+                              onChange={(e) =>
+                                setFormData({
+                                  ...formData,
+                                  experience: e.target.value,
+                                })
+                              }
+                            />
+                          </div>
                         </div>
-                      </div>
-                    )}
+                      )}
                   </div>
 
                   <footer className="form-footer">

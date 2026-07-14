@@ -31,10 +31,11 @@ const BranchDetail = () => {
   const branchInfo = location.state?.branch || {};
 
   const [doctors, setDoctors] = useState([]);
+  const [assistant, setAssistant] = useState([]);
   const [departments, setDepartments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
-  const [activeTab, setActiveTab] = useState("doctors");
+  const [activeTab, setActiveTab] = useState("departments");
   const currentUserRole = localStorage.getItem("role");
 
   // Modal States
@@ -73,12 +74,14 @@ const BranchDetail = () => {
       // Resolve hospitalId from the branch object
       const hospitalId = currentBranch.parentHospital?._id || currentBranch.parentHospital || currentBranch.hospitalId?._id || currentBranch.hospitalId;
 
-      const [docRes, deptRes] = await Promise.all([
+      const [docRes, deptRes, assisRes] = await Promise.all([
         superAdminApi.getDoctorsByBranch(branchId, hospitalId),
-        superAdminApi.getDepartmentsByBranch(branchId, hospitalId)
+        superAdminApi.getDepartmentsByBranch(branchId, hospitalId),
+        superAdminApi.getAssistantByBranch(branchId, hospitalId)
       ]);
 
       if (docRes.status === 200) setDoctors(docRes.data.data);
+      if (assisRes.status === 200) setAssistant(assisRes.data.data);
       if (deptRes.status === 200) setDepartments(deptRes.data.data);
 
     } catch (error) {
@@ -131,6 +134,11 @@ const BranchDetail = () => {
   const filteredDoctors = doctors.filter(doc =>
     doc.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     doc.doctorObject?.specialties?.some(s => s.toLowerCase().includes(searchTerm.toLowerCase()))
+  );
+
+  const filteredAssistant = assistant?.filter(assis =>
+    assis.name?.toLowerCase().includes(searchTerm.toLowerCase())
+    // assis.doctorObject?.specialties?.some(s => s.toLowerCase().includes(searchTerm.toLowerCase()))
   );
 
   const filteredDepartments = departments.filter(dept =>
@@ -248,10 +256,15 @@ const BranchDetail = () => {
             ) : (
               activeTab === "assistant" ? (
                 (currentUserRole === 'admin' || currentUserRole === 'superadmin' || currentUserRole === 'medicalDirector') && (
-                  <button className="primary-add-btn" onClick={() => setIsDeptModalOpen(true)}>
-                    <Plus size={18} />
-                    <span>Add Personal Assitant</span>
-                  </button>
+                  <>
+                    <button className="primary-add-btn" onClick={handleAddPA}>
+                      <Plus size={18} />
+                      <span>Add Personal Assitant</span>
+                    </button>
+
+                  </>
+
+
                 )
               ) : (
                 (currentUserRole === 'admin' || currentUserRole === 'superadmin' || currentUserRole === 'medicalDirector') && (
@@ -281,7 +294,7 @@ const BranchDetail = () => {
                     ...doctor,
                     onEdit: handleEditDoctor,
                     onDelete: handleDeleteDoctor,
-                    onAddPA: handleAddPA
+                    // onAddPA: handleAddPA
                   }}
                 />
               ))
@@ -302,15 +315,15 @@ const BranchDetail = () => {
                   <div className="spinner"></div>
                   <p>Loading Assistant...</p>
                 </div>
-              ) : filteredDoctors.length > 0 ? (
-                filteredDoctors.map(doctor => (
+              ) : filteredAssistant?.length > 0 ? (
+                filteredAssistant?.map(assis => (
                   <DoctorCard
-                    key={doctor._id}
+                    key={assis._id}
                     doctor={{
-                      ...doctor,
+                      ...assis,
                       onEdit: handleEditDoctor,
                       onDelete: handleDeleteDoctor,
-                      onAddPA: handleAddPA
+                      // onAddPA: handleAddPA
                     }}
                   />
                 ))
@@ -375,6 +388,7 @@ const BranchDetail = () => {
         hospitalId={branchDetails.parentHospital?._id || branchDetails.hospitalId?._id || branchDetails.hospitalId}
         initialDoctorId={selectedDoctorForPA?._id}
         preSelectedDoctorName={selectedDoctorForPA?.name}
+        doctors={doctors}
       />
 
       <AddDepartmentModal

@@ -64,9 +64,12 @@ export const GlobalHospitalContextProvider = ({ children }) => {
 
     useEffect(() => {
         if (hospitalsData?.data?.length && !selectedHospital) {
-            console.log("hospitalsData", hospitalsData);
+            // console.log("hospitalsData", hospitalsData);
 
             setSelectedHospital(hospitalsData.data[0]?._id);
+            // console.log("hospitalsData.data[0]?._id", hospitalsData.data[0]?._id);
+            // console.log("selectes", selectedHospital);
+
             setBranchCount(hospitalsData.data[0]?.branchCount);
         }
     }, [hospitalsData]);

@@ -1,11 +1,11 @@
 import React from 'react';
-import { 
-  User, 
-  Mail, 
-  Phone, 
-  Award, 
-  Clock, 
-  CheckCircle2, 
+import {
+  User,
+  Mail,
+  Phone,
+  Award,
+  Clock,
+  CheckCircle2,
   Stethoscope,
   MoreVertical,
   GraduationCap,
@@ -24,15 +24,15 @@ const DoctorCard = ({ doctor }) => {
   const currentUserRole = localStorage.getItem("role");
   // Destructure for easier access based on the provided data structure
   const { doctorObject = {}, email, contact, experience, appointmentFees, name, title: topTitle } = doctor;
-  const { 
-    timings = {}, 
-    degrees = [], 
-    opdDays = [], 
-    specialties = [], 
-    designation, 
-    masters, 
-    teleMedicine, 
-    title: docTitle 
+  const {
+    timings = {},
+    degrees = [],
+    opdDays = [],
+    specialties = [],
+    designation,
+    masters,
+    teleMedicine,
+    title: docTitle
   } = doctorObject;
 
   // Use doctorObject title if available, otherwise fallback to top level or default
@@ -64,14 +64,14 @@ const DoctorCard = ({ doctor }) => {
             )}
             <div className={`status-pill ${doctor.isEnabled ? 'online' : 'offline'}`}></div>
           </div>
-          
+
           <div className="profile-text">
             <div className="name-heading">
               <h3>{displayTitle} {name}</h3>
               {doctor.isEnabled && <CheckCircle2 size={16} className="verified-badge" />}
             </div>
             <p className="sub-designation">
-              {designation || 'Medical Professional'} 
+              {designation || 'Medical Professional'}
               {masters && ` • `}
               {masters && <span className="masters-tag">{masters}</span>}
             </p>
@@ -88,8 +88,8 @@ const DoctorCard = ({ doctor }) => {
             <div className="action-menu-container">
               <button className="icon-action-btn"><MoreVertical size={18} /></button>
               <div className="action-dropdown">
-                <button 
-                  className="dropdown-item delete-item" 
+                <button
+                  className="dropdown-item delete-item"
                   onClick={() => {
                     if (window.confirm(`Are you sure you want to delete ${displayTitle} ${name}?`)) {
                       doctor.onDelete && doctor.onDelete(doctor._id);
@@ -101,15 +101,15 @@ const DoctorCard = ({ doctor }) => {
                 </button>
               </div>
             </div>
-            <button 
+            {/* <button 
               className="secondary-btn add-pa-btn" 
               onClick={() => doctor.onAddPA && doctor.onAddPA(doctor)}
             >
               <Plus size={16} />
               <span>Add PA</span>
-            </button>
-            <button 
-              className="primary-edit-btn" 
+            </button> */}
+            <button
+              className="primary-edit-btn"
               onClick={() => doctor.onEdit && doctor.onEdit(doctor)}
             >
               Edit Details
@@ -185,13 +185,13 @@ const DoctorCard = ({ doctor }) => {
         {/* Fees & Services */}
         <div className="info-column highlight-column">
           <div className="fee-box">
-             <div className="fee-label">APPOINTMENT FEE</div>
-             <div className="fee-amount">
-                <IndianRupee size={20} />
-                <span>{appointmentFees || 0}</span>
-             </div>
+            <div className="fee-label">APPOINTMENT FEE</div>
+            <div className="fee-amount">
+              <IndianRupee size={20} />
+              <span>{appointmentFees || 0}</span>
+            </div>
           </div>
-          
+
           <div className="service-status">
             <div className={`service-item ${teleMedicine === 'Yes' ? 'active' : 'disabled'}`}>
               {teleMedicine === 'Yes' ? <Video size={14} /> : <VideoOff size={14} />}
@@ -201,8 +201,8 @@ const DoctorCard = ({ doctor }) => {
 
           {doctorObject.additionalInfo && (
             <div className="additional-note">
-               <label>Note:</label>
-               <p>{doctorObject.additionalInfo}</p>
+              <label>Note:</label>
+              <p>{doctorObject.additionalInfo}</p>
             </div>
           )}
         </div>

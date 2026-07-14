@@ -1,8 +1,8 @@
 import React from 'react';
-import { 
-  Building2, 
-  Users, 
-  Stethoscope, 
+import {
+  Building2,
+  Users,
+  Stethoscope,
   UserPlus,
   ChevronRight,
   MoreVertical,
@@ -18,17 +18,17 @@ const DepartmentCard = ({ department, onAssignDoctor }) => {
           <div className="hospital-logo-sq dept-icon-box">
             <Building2 size={30} />
           </div>
-          
+
           <div className="profile-text">
             <div className="name-heading">
               <h3>{department.name}</h3>
             </div>
             <p className="sub-designation">{department.description || 'Medical Specialization Department'}</p>
             <div className="specialty-pills">
-               <span className="spec-pill">
-                  <BriefcaseMedical size={12} style={{ marginRight: '6px' }} />
-                  Clinical Wing
-               </span>
+              <span className="spec-pill">
+                <BriefcaseMedical size={12} style={{ marginRight: '6px' }} />
+                Clinical Wing
+              </span>
             </div>
           </div>
         </div>
@@ -62,19 +62,21 @@ const DepartmentCard = ({ department, onAssignDoctor }) => {
             <div className="row-content">
               <label>Recently Assigned Staff</label>
               <div className="doctor-avatars-stack" style={{ marginTop: '5px' }}>
-                {department.doctors?.length > 0 ? (
+                {department?.doctors?.length > 0 ? (
                   <>
-                    {department.doctors.slice(0, 5).map((doctor, index) => (
+                    {department?.doctors?.slice(0, 5).map((doctor, index) => (
                       <div key={index} className="stacked-avatar" title={doctor.name}>
                         {doctor.profilePicture ? (
                           <img src={doctor.profilePicture.imagePath} alt={doctor.name} />
                         ) : (
-                          <div className="avatar-initials">{doctor.name[0]}</div>
+                          <div className="avatar-initials">
+                            {doctor?.name?.trim()?.charAt(0)?.toUpperCase() || "N"}
+                          </div>
                         )}
                       </div>
                     ))}
-                    {department.doctors?.length > 5 && (
-                      <div className="stacked-avatar extra">+{department.doctors.length - 5}</div>
+                    {department?.doctors?.length > 5 && (
+                      <div className="stacked-avatar extra">+{department?.doctors.length - 5}</div>
                     )}
                   </>
                 ) : (
@@ -88,12 +90,12 @@ const DepartmentCard = ({ department, onAssignDoctor }) => {
         {/* Optimization Suggestion or Note */}
         <div className="info-column highlight-column">
           <div className="fee-box">
-             <div className="fee-label">UTILIZATION</div>
-             <div className="fee-amount">
-                <span>{department.doctors?.length > 0 ? 'ACTIVE' : 'READY'}</span>
-             </div>
+            <div className="fee-label">UTILIZATION</div>
+            <div className="fee-amount">
+              <span>{department.doctors?.length > 0 ? 'ACTIVE' : 'READY'}</span>
+            </div>
           </div>
-          
+
           <div className="service-status">
             <div className="service-item active">
               <ChevronRight size={14} />

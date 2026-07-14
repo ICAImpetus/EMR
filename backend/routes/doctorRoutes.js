@@ -1,6 +1,6 @@
 import express from "express";
 import { verifyToken } from "../utills/jwtToken.js";
-import { askAI, callNextPatient, dailyActivity, editProfile, getAllDoctorsByBranch, getAllIllness, getAllPatientRecords, getProfile, savePatientSummary, savePrescribtion, summarizeAI, todayPatient, verifyPin } from "../controllers/doctorServices.js";
+import { askAI, callNextPatient, dailyActivity, editProfile, getAllAssistantByBranch, getAllDoctorsByBranch, getAllIllness, getAllPatientRecords, getProfile, savePatientSummary, savePrescribtion, summarizeAI, todayPatient, verifyPin } from "../controllers/doctorServices.js";
 import upload from "../middlewares/multer.js";
 import { createDoctor, PACreate } from "../controllers/doctorServices.js";
 import tenantResolver from "../middlewares/tenantResolver.js";
@@ -10,6 +10,7 @@ const app = express.Router()
 app.get('/all-illness-phaddDarma', verifyToken, tenantResolver, getAllIllness)
 app.post('/create-doctor', verifyToken, createDoctor)
 app.get('/get-all-doctors-by-branch', verifyToken, getAllDoctorsByBranch)
+app.get('/get-all-assitant-by-branch', verifyToken, getAllAssistantByBranch)
 
 // app.post('create-hosptial', createHospital) 
 app.post('/save-prescribtion', verifyToken, tenantResolver, upload.single("prescriptionImage"), savePrescribtion)

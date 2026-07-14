@@ -5,19 +5,20 @@ import mongoose from "mongoose";
 import axios from "axios";
 import path from "path";
 import { createAuditLog } from "./auditLogServices.js";
-import { getConnection, getDoctorModel, getHospitalModel, getMasterConnection, MasterConn } from "../utills/tenantDbManager.js";
+import { getAssistantModel, getConnection, getDepartmentModel, getDoctorModel, getHospitalModel, getMasterConnection, getUsertModel, MasterConn } from "../utills/tenantDbManager.js";
 import { getPaginationOptions, formatPaginationResponse } from "../utills/pagination.js";
 import { renderPrescription } from "../utills/templateRenderer.js";
 import { getPatientSummary } from "../middlewares/getPatientSummary.js";
 import { notifyUser, connectedClients } from "../utills/socketManager.js";
 
-
+const UserModel = getUsertModel()
 const HospitalModel = getHospitalModel()
 
 
 
 export const createDoctor = async (req, res) => {
     const { name, email, password, hospital, branch } = req.body;
+    const { hospitalId, branchId } = req.query
     const cleanPassword = password?.trim();
 
     try {
@@ -25,38 +26,26 @@ export const createDoctor = async (req, res) => {
         if (!name) missingFields.push("name");
         if (!email) missingFields.push("email");
         if (!cleanPassword) missingFields.push("password");
-        if (!hospital) missingFields.push("hospital");
-        if (!branch) missingFields.push("branch");
-
+        if (!hospitalId) missingFields.push("hospital");
+        if (!branchId) missingFields.push("branch");
         if (missingFields.length > 0) {
             return res.status(400).json({ message: `Required fields are missing: ${missingFields.join(", ")}` });
         }
 
+        const hospital = await HospitalModel.findById(hospitalId);
+        if (!hospital) {
+            return res.status(404).json({ message: "Hospital not found" });
+        }
         const userExists = await UserModel.findOne({ email });
         if (userExists) return res.status(400).json({ message: "User already exists" });
 
         const hashedPassword = await bcrypt.hash(cleanPassword, 10);
 
-        // 1. Create User in MASTER DB
-        const user = await UserModel.create({
-            name,
-            email,
-            password: hashedPassword,
-            role: 'doctor',
-            contact: req.body.contactNumber,
-            hospitalId: hospital,
-            branchId: branch,
-            status: true
-        });
-
-        // 2. Add User to Hospital Staff (Identity Linkage)
-        await HospitalModel.findByIdAndUpdate(hospital, {
-            $addToSet: { staff: user._id }
-        });
-
         // 3. Create Profile in TENANT DB (Clinical details)
-        const tenant = await getTenantConnection(hospital);
-        const { DoctorProfile } = tenant.models;
+        const conn = await getConnection(hospital?.tenantDbName);
+        const DoctorModel = getDoctorModel(conn)
+        const DepartmentModel = getDepartmentModel(conn)
+
 
         const rawTimings = req.body.timings || {};
         const normalizedTimings = {
@@ -64,14 +53,12 @@ export const createDoctor = async (req, res) => {
             evening: typeof rawTimings.evening === 'string' ? { start: rawTimings.evening, end: '' } : { start: rawTimings.evening?.start || '', end: rawTimings.evening?.end || '' }
         };
 
-        const doctor = await DoctorProfile.create({
-            userId: user._id,
+        const doctor = await DoctorModel.create({
             hospitalId: hospital,
             branchId: branch,
             name,
             contact: req.body.contactNumber,
             gender: req.body.gender,
-            refId: req.body.refId,
             appointmentFees: Number(req.body.consultationCharges) || 0,
             experience: Number(req.body.experience) || 0,
             department: mongoose.Types.ObjectId.isValid(req.body.department) ? req.body.department : null,
@@ -92,11 +79,22 @@ export const createDoctor = async (req, res) => {
 
         // 4. Auto-assign to Department if provided
         if (doctor.department) {
-            const { Department: TenantDept } = tenant.models;
-            await TenantDept.findByIdAndUpdate(doctor.department, {
-                $addToSet: { doctors: user._id }
+            await DepartmentModel.findByIdAndUpdate(doctor.department, {
+                $addToSet: { doctors: doctor?._id }
             });
         }
+        // 1. Create User in MASTER DB
+        const user = await UserModel.create({
+            name,
+            email,
+            password: hashedPassword,
+            role: 'doctor',
+            contact: req.body.contactNumber,
+            hospitals: [{ hospitalId: hospital?._id, name: hospital?.name }],
+            branches: [{ branchId: branchId }],
+            status: true,
+            refId: doctor?._id
+        });
 
         await createAuditLog({
             action: 'USER_CREATED',
@@ -116,12 +114,30 @@ export const createDoctor = async (req, res) => {
 
 export const PACreate = async (req, res) => {
     try {
-        const { name, email, password, hospital, branch, contact, doctorId, shiftTiming, experience, qualification } = req.body;
+        const { name, email, password, contact, assignedDoctors, shiftTiming, experience, qualification } = req.body;
 
+        const { hospitalId, branchId } = req.query
+
+        const hospital = await HospitalModel.findById(hospitalId);
+        if (!hospital) {
+            return res.status(404).json({ message: "Hospital not found" });
+        }
         const userExists = await UserModel.findOne({ email });
         if (userExists) return res.status(400).json({ message: "User already exists" });
 
         const hashedPassword = await bcrypt.hash(password, 10);
+        const conn = await getConnection(hospital?.tenantDbName)
+        const PersonalAssitantModel = getAssistantModel(conn)
+        const pa = await PersonalAssitantModel.create({
+            hospitalId: hospital,
+            branchId: branchId,
+            name,
+            contact,
+            qualification,
+            experience,
+            shiftTiming: shiftTiming || "General Shift",
+            assignedDoctors: assignedDoctors,
+        });
 
         // 1. Create User in MASTER DB
         const user = await UserModel.create({
@@ -130,39 +146,18 @@ export const PACreate = async (req, res) => {
             password: hashedPassword,
             contact,
             role: 'personalAssistant',
-            hospitalId: hospital,
-            branchId: branch,
+            hospitals: [{ hospitalId: hospital?._id, name: hospital?.name }],
+            branches: [{ branchId: branchId }],
+            refId: pa?._id,
             status: true,
         });
-
-        // 2. Add to Hospital Staff
-        await HospitalModel.findByIdAndUpdate(hospital, {
-            $addToSet: { staff: user._id }
-        });
-
-        // 3. Create Profile in TENANT DB
-        const tenant = await getTenantConnection(hospital);
-        const { AssistantProfile } = tenant.models;
-
-        await AssistantProfile.create({
-            userId: user._id,
-            hospitalId: hospital,
-            branchId: branch,
-            name,
-            contact,
-            qualification,
-            experience,
-            shiftTiming: shiftTiming || "General Shift",
-            assignedDoctors: doctorId ? [doctorId] : [],
-        });
-
         await createAuditLog({
             action: 'USER_CREATED',
             performedBy: req.user.id,
             targetUser: user._id,
             details: `Created new Personal Assistant: ${name}`,
             hospitalId: hospital,
-            branchId: branch
+            branchId: branchId
         });
 
         return res.status(201).json({ message: "Personal Assistant created successfully", data: user });
@@ -212,6 +207,50 @@ export const getAllDoctorsByBranch = async (req, res) => {
         return res.status(200).json({ message: "Success", data: profiles });
     } catch (error) {
         console.error("Error in getAllDoctorsByBranch:", error.message);
+        return res.status(500).json({ message: "Internal Server Error", error: error.message });
+    }
+}
+
+export const getAllAssistantByBranch = async (req, res) => {
+    try {
+        const { branchId, hospitalId } = req.query;
+        if (!hospitalId) return res.status(400).json({ message: "Hospital ID is required" });
+
+        // Validate IDs
+        if (
+            !branchId ||
+            !hospitalId ||
+            !mongoose.Types.ObjectId.isValid(branchId) ||
+            !mongoose.Types.ObjectId.isValid(hospitalId)
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Valid branchId and hospitalId are required",
+            });
+        }
+
+        // Check hospital (master DB)
+        const hospital = await HospitalModel.findById({
+            _id: hospitalId,
+            isDeleted: false,
+        }).select("tenantDbName").lean();
+
+        if (!hospital) {
+            return res.status(404).json({
+                success: false,
+                message: "Hospital not found",
+            });
+        }
+
+        // Get tenant DB connection
+        const conn = await getConnection(hospital?.tenantDbName);
+        // 1. Fetch Tenant Profiles
+        const Assistant = getAssistantModel(conn)
+        const profiles = await Assistant.find({ isDeleted: false, branchId }).lean();
+
+        return res.status(200).json({ message: "Success", data: profiles });
+    } catch (error) {
+        console.error("Error in getAllAssistantByBranch:", error.message);
         return res.status(500).json({ message: "Internal Server Error", error: error.message });
     }
 }

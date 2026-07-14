@@ -1,5 +1,26 @@
 
 import mongoose from "mongoose";
+
+const HospitalSchema = new mongoose.Schema(
+  {
+    hospitalId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "hospital",
+    },
+    name: String,
+  },
+  { _id: false }
+);
+
+const BranchSchema = new mongoose.Schema(
+  {
+    branchId: mongoose.Schema.Types.ObjectId,
+    name: String,
+    hospitalId: mongoose.Schema.Types.ObjectId,
+  },
+  { _id: false }
+);
+
 export const UserSchema = new mongoose.Schema({
   name: { type: String, default: null },
   email: { type: String, default: null, unique: true },
@@ -8,12 +29,11 @@ export const UserSchema = new mongoose.Schema({
   role: { type: String, enum: ['superadmin', 'admin', 'medicalDirector', 'doctor', 'personalAssistant'], required: true },
 
   status: { type: Boolean, default: false },
-  hospitalId: { type: mongoose.Schema.Types.ObjectId, ref: "hospital" },
-  hospitalIds: [{ type: mongoose.Schema.Types.ObjectId, ref: "hospital" }],
-  branchId: { type: mongoose.Schema.Types.ObjectId, ref: "branch" },
-  branchIds: [{ type: mongoose.Schema.Types.ObjectId, ref: "branch" }],
+  hospitals: [HospitalSchema],
+  branches: [BranchSchema],
   experience: { type: Number, default: 0 },
   whatsappNumber: { type: String, default: null },
+  refId: { type: mongoose.Schema.Types.ObjectId, ref: "user" },
   isDeleted: {
     type: Boolean,
     default: false,

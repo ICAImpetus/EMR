@@ -67,8 +67,14 @@ export const superAdminApi = {
     },
   }),
   addBranch: (hospitalId, branchData) => API.post(`/common/hospital/add-branch?hospitalId=${hospitalId}`, branchData),
-  addDoctor: (doctorData) => API.post("/doctor/create-doctor", doctorData),
+  addDoctor: (hospitalId, branchId, doctorData) => API.post("/doctor/create-doctor", doctorData, {
+    params: {
+      hospitalId,
+      branchId
+    }
+  }),
   getDoctorsByBranch: (branchId, hospitalId) => API.get(`/doctor/get-all-doctors-by-branch?branchId=${branchId}${hospitalId ? `&hospitalId=${hospitalId}` : ''}`),
+  getAssistantByBranch: (branchId, hospitalId) => API.get(`/doctor/get-all-assitant-by-branch?branchId=${branchId}${hospitalId ? `&hospitalId=${hospitalId}` : ''}`),
   addDepartment: (deptData, hospitalId) => API.post(`/common/hospital/new-department${hospitalId ? `?hospitalId=${hospitalId}` : ''}`, deptData),
   getDepartmentsByBranch: (branchId, hospitalId, params) => API.get(`/common/hospital/all-departments?branchId=${branchId}${hospitalId ? `&hospitalId=${hospitalId}` : ''}`, { params }),
   assignDoctorToDepartment: (doctorId, departmentId, hospitalId) => API.put(`/common/hospital/assign-doctor-department${hospitalId ? `?hospitalId=${hospitalId}` : ''}`, { doctorId, departmentId }),
@@ -81,7 +87,12 @@ export const superAdminApi = {
   updateUser: (userId, userData) => API.put(`/super-admin/admin/update-admin?id=${userId}`, userData),
   deleteUser: (userId) => API.delete(`/super-admin/admin/delete-admin?adminId=${userId}`),
   deleteGenericUser: (userId) => API.delete(`/super-admin/admin/delete-user?id=${userId}`),
-  createPA: (paData) => API.post("/doctor/create-pa", paData),
+  createPA: (hospitalId, branchId, paData) => API.post("/doctor/create-pa", paData, {
+    params: {
+      hospitalId,
+      branchId
+    }
+  }),
   createMedicalDirector: (mdData) => API.post("/super-admin/admin/add-admin", mdData),
   getSystemLogs: (params) => API.get("/super-admin/admin/system-logs", { params }),
 }

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   X,
   User,
@@ -7,21 +7,165 @@ import {
   Phone,
   Briefcase,
   CheckCircle2,
+  CheckCircle,
   Clock,
-  GraduationCap
+  GraduationCap,
+  UserCircle,
+  ChevronDown,
+  Search
 } from 'lucide-react';
 import { superAdminApi } from '../../../api/apiService';
 import { toast } from 'react-toastify';
 import './AddDoctorModal.css';
 
-const AddPAModal = ({ isOpen, onClose, onSuccess, hospitalId, branchId, initialDoctorId = null, preSelectedDoctorName = "" }) => {
+const SearchableMultiSelect = ({
+  options,
+  selectedValues,
+  onSelect,
+  placeholder,
+  icon: Icon,
+  disabledOptions = [],
+  editUserId = null,
+}) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const wrapperRef = useRef(null);
+
+
+  useEffect(() => {
+    function handleClickOutside(event) {
+      if (wrapperRef.current && !wrapperRef.current.contains(event.target)) {
+        setIsOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [wrapperRef]);
+
+  const filteredOptions = options.filter((opt) =>
+    opt.name.toLowerCase().includes(searchTerm.toLowerCase()),
+  );
+
+  const toggleOption = (id) => {
+    // If option is disabled (already assigned to someone else), don't allow selection
+    if (disabledOptions.includes(id)) return;
+
+    const isSelected = selectedValues.includes(id);
+    if (isSelected) {
+      onSelect(selectedValues.filter((v) => v !== id));
+    } else {
+      onSelect([...selectedValues, id]);
+    }
+  };
+
+  const removeValue = (e, id) => {
+    e.stopPropagation();
+    onSelect(selectedValues.filter((v) => v !== id));
+  };
+
+  return (
+    <div className="searchable-multi-select" ref={wrapperRef}>
+      <div className="select-trigger" onClick={() => setIsOpen(!isOpen)}>
+        <Icon size={18} className="trigger-icon" />
+        <div className="selected-pills">
+          {selectedValues?.length > 0 ? (
+            selectedValues?.map((id) => {
+              const opt = options.find((o) => o._id === id);
+              return (
+                <span key={id} className="select-pill">
+                  {opt?.name}
+                  {opt?.adminId && opt.adminId.role !== "superadmin" && (
+                    <span
+                      style={{
+                        fontSize: "10px",
+                        color: "#94a3b8",
+                        marginLeft: "5px",
+                      }}
+                    >
+                      ({opt.adminId.name})
+                    </span>
+                  )}
+                  <X size={12} onClick={(e) => removeValue(e, id)} />
+                </span>
+              );
+            })
+          ) : (
+            <span className="placeholder">{placeholder}</span>
+          )}
+        </div>
+        <ChevronDown size={18} className={`chevron ${isOpen ? "open" : ""}`} />
+      </div>
+
+
+      {isOpen && (
+        <div className="select-dropdown">
+          <div className="dropdown-search">
+            <Search size={14} />
+            <input
+              type="text"
+              placeholder="Search..."
+              value={searchTerm}
+              autoFocus
+              onChange={(e) => setSearchTerm(e.target.value)}
+              onClick={(e) => e.stopPropagation()}
+            />
+          </div>
+          <div className="dropdown-options">
+            {filteredOptions.length > 0 ? (
+              filteredOptions.map((opt) => {
+                const isDisabled = disabledOptions.includes(opt._id);
+                // Even if disabled, if it's CURRENTLY selected (for this user), we show it as selected but enabled
+                return (
+                  <div
+                    key={opt._id}
+                    className={`dropdown-option ${selectedValues.includes(opt._id) ? "selected" : ""} ${isDisabled ? "disabled" : ""}`}
+                    onClick={() => toggleOption(opt._id)}
+                    style={{
+                      opacity: isDisabled ? 0.6 : 1,
+                      cursor: isDisabled ? "not-allowed" : "pointer",
+                      pointerEvents: isDisabled ? "none" : "auto",
+                    }}
+                  >
+                    <div className="option-checkbox">
+                      {selectedValues.includes(opt._id) && (
+                        <CheckCircle size={14} />
+                      )}
+                    </div>
+                    <div style={{ display: "flex", flexDirection: "column" }}>
+                      <span style={{ fontWeight: 600 }}>{opt.name}</span>
+                      {opt.adminId && opt.adminId.role !== "superadmin" && (
+                        <span
+                          style={{
+                            fontSize: "11px",
+                            color: isDisabled ? "#ef4444" : "#94a3b8",
+                          }}
+                        >
+                          {isDisabled ? "Already Assigned to: " : "Admin: "}
+                          {opt.adminId.name}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                );
+              })
+            ) : (
+              <div className="no-options">No results found</div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+const AddPAModal = ({ isOpen, onClose, onSuccess, hospitalId, branchId, initialDoctorId = null, preSelectedDoctorName = "", doctors }) => {
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
     email: '',
     password: '',
     contact: '',
-    doctorId: initialDoctorId || '',
+    assignedDoctors: [],
     shiftTiming: '',
     experience: '',
     qualification: '',
@@ -56,14 +200,9 @@ const AddPAModal = ({ isOpen, onClose, onSuccess, hospitalId, branchId, initialD
 
     setLoading(true);
     try {
-      const payload = {
-        ...formData,
-        shiftTiming: formData.shiftTiming || "General Shift",
-        hospital: hospitalId,
-        branch: branchId
-      };
 
-      const res = await superAdminApi.createPA(payload);
+
+      const res = await superAdminApi.createPA(hospitalId, branchId, formData);
       if (res.status === 201) {
         toast.success('Personal Assistant created successfully');
         onSuccess && onSuccess();
@@ -202,7 +341,7 @@ const AddPAModal = ({ isOpen, onClose, onSuccess, hospitalId, branchId, initialD
 
           <div className="form-section">
             <h3><Briefcase size={18} /> Assignment & Extra Info</h3>
-            <div className="form-grid">
+            {/* <div className="form-grid">
               <div className="form-group">
                 <label>Assigned Doctor</label>
                 <div className="active-selection-label">
@@ -249,6 +388,20 @@ const AddPAModal = ({ isOpen, onClose, onSuccess, hospitalId, branchId, initialD
                   />
                 </div>
               </div>
+            </div> */}
+            <div className="form-group full-width">
+              <label>Assign Doctors</label>
+
+              <SearchableMultiSelect
+                options={doctors}
+                selectedValues={formData.assignedDoctors}
+                onSelect={(values) =>
+                  setFormData({ ...formData, assignedDoctors: values })
+                }
+                placeholder="Select Doctors..."
+                icon={UserCircle}
+              // editUserId={editUserId}
+              />
             </div>
           </div>
 

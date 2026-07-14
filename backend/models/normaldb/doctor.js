@@ -1,13 +1,12 @@
 import mongoose from "mongoose";
 
 export const doctorSchema = new mongoose.Schema({
-    userId: { type: mongoose.Schema.Types.ObjectId, ref: "user", required: true, unique: true },
+    // userId: { type: mongoose.Schema.Types.ObjectId, ref: "user", required: true, unique: true },
     hospitalId: { type: mongoose.Schema.Types.ObjectId, ref: "hospital", required: true },
     branchId: { type: mongoose.Schema.Types.ObjectId, ref: "branch", required: true },
     name: { type: String, required: true },
     contact: String,
     gender: String,
-    refId: String,
     appointmentFees: { type: Number, default: 0 },
     experience: { type: Number, default: 0 },
     department: { type: mongoose.Schema.Types.ObjectId, ref: "Department" },
