@@ -8,6 +8,8 @@ import { toast } from 'react-toastify';
 import { useApi } from '../../../api/useApi';
 import { personalAssistantApi } from '../../../api/apiService';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { UserContextHook } from '../../../Context/UserContext';
+import { HospitalContextHook } from '../../../Context/HospitalContext';
 
 
 
@@ -43,7 +45,10 @@ const NewPatient = () => {
 
   const editPatient = location.state?.patient || null;
 
+  const { currentUser } = UserContextHook()
   const [isEditMode, setIsEditMode] = useState(false);
+
+  const { selectedHospital } = HospitalContextHook()
   useEffect(() => {
     if (editPatient) {
       setIsEditMode(true);
@@ -69,14 +74,13 @@ const NewPatient = () => {
   const AadharFileInputRef = useRef(null)
 
   useEffect(() => {
-    const profile = JSON.parse(localStorage.getItem("profile")) || null
 
-    if (!profile) {
+    if (!currentUser) {
       navigate("/login", { replace: true })
     }
     // console.log("prfie", profile)
-    setAssignDoc(profile?.assignDoctors)
-  }, [])
+    setAssignDoc(currentUser?.assignDoctors || [])
+  }, [currentUser])
 
   const openFileDialog = (type = null) => {
     if (type && type === "addhar") {
@@ -154,8 +158,10 @@ const NewPatient = () => {
   const { request: fetchProfile } = useApi(personalAssistantApi.getProfile)
 
   const handleDoctorRefresh = async () => {
+    if (!selectedHospital) return console.log("hospital not found");
+
     try {
-      const res = await fetchProfile();
+      const res = await fetchProfile(selectedHospital);
       if (res?.data?.assignDoctors) {
         setAssignDoc(res.data.assignDoctors);
       }

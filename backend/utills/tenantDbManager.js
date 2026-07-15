@@ -14,6 +14,8 @@ import { customLetterPadSchema } from "../models/normaldb/letterPad.js";
 import { patientSchema } from "../models/normaldb/patientModel.js";
 import { doctorSchema } from "../models/normaldb/doctor.js";
 import { assistantSchema } from "../models/normaldb/assistantSchema.js";
+import { illnessSchema } from "../models/masterdb/illnessModel.js";
+import { medicationSchema } from "../models/masterdb/medicationModel.js";
 
 
 
@@ -84,6 +86,31 @@ export const getAuditLogModel = (conn) => {
         throw new Error("DB Connection not found");
     }
     return conn.models.auditLogs || conn.model("auditLogs", auditLogSchema);
+};
+
+
+export const getIllnessModel = (conn) => {
+    // if (!conn) {
+    //     throw new Error("DB Connection not found");
+    // }
+
+    return MasterConn.models.illness || MasterConn.model("illness", illnessSchema);
+};
+
+export const getMedicationModel = (conn) => {
+    // if (!conn) {
+    //     throw new Error("DB Connection not found");
+    // }
+
+    return MasterConn.models.medication || MasterConn.model("medication", medicationSchema);
+};
+
+export const getLabTestModel = (conn) => {
+    // if (!conn) {
+    //     throw new Error("DB Connection not found");
+    // }
+
+    return MasterConn.models.labTest || MasterConn.model("labTest", labtestSchema);
 };
 
 export const getSuggestionsModel = (conn) => {
@@ -168,29 +195,5 @@ export const getLetterPadModel = (conn) => {
 
     // LetterPad is an alias of customLetterPadSchema
     return conn.models.customLetterPadSchema || conn.model("customLetterPadSchema", customLetterPadSchema);
-};
-
-export const getIllnessModel = (conn) => {
-    if (!conn) {
-        throw new Error("DB Connection not found");
-    }
-
-    return conn.models.illness || conn.model("illness", illnessSchema);
-};
-
-export const getMedicationModel = (conn) => {
-    if (!conn) {
-        throw new Error("DB Connection not found");
-    }
-
-    return conn.models.medication || conn.model("medication", medicationSchema);
-};
-
-export const getLabTestModel = (conn) => {
-    if (!conn) {
-        throw new Error("DB Connection not found");
-    }
-
-    return conn.models.labTest || conn.model("labTest", labtestSchema);
 };
 

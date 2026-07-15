@@ -14,9 +14,8 @@ export const generateToken = (user, hospitalId = null, branchId = null) => {
             email: user.email,
             name: user.name,
             role: user.role,
-            hospitalId: hospitalId || user.hospitalId || user.hospital || null,
-            branchId: branchId || user.branchId || user.branch || null,
-            hospitalIds: user.hospitalIds || []
+            hospitals: user.hospitals || null,
+            refId: user?.refId || null
         };
 
         return jwt.sign(payload, process.env.SECRET_KEY, { expiresIn: "7d" });

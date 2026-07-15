@@ -3,7 +3,7 @@ import mongoose from "mongoose";
 // import UserModel from "../models/masterdb/userModel.js";
 import { getPatientSummary } from "../middlewares/getPatientSummary.js";
 import { auditLog } from "../middlewares/apiLogger.middleware.js";
-import { getBranchModel, getConnection, getDepartmentModel, getHospitalModel, getMasterConnection, getPrescriptionModel, getUsertModel, MasterConn } from "../utills/tenantDbManager.js";
+import { getBranchModel, getConnection, getDepartmentModel, getDoctorModel, getHospitalModel, getMasterConnection, getPrescriptionModel, getUsertModel, MasterConn } from "../utills/tenantDbManager.js";
 import { registerBranch, removeBranch as removeBranchFromIndex } from "../utills/branchIndex.js";
 import bcrypt from "bcryptjs";
 import { getPaginationOptions, formatPaginationResponse } from "../utills/pagination.js";
@@ -39,20 +39,30 @@ export const getMe = async (req, res) => {
                 success: false,
             });
         }
-        if (userData.refId !== null && userData.refId !== undefined && userData.hospitals && userData.hospitals.length > 0) {
-            const pop = (path, model) => ({ path, model });
-            const hosId = userData.hospitals[0].hospitalId
-            const hoa = await HospitalModel.findOne({ _id: hosId }).select("trimmedName").lean();
-            const conn = await getConnection(hoa.trimmedName);
-            const Department = getDepartmentModel(conn);
-            const DoctorModel = getDoctorModel(conn);
-            const doctorData = await DoctorModel.findOne({ _id: userData.refId }).populate(pop("department", Department))
-                // .select("name  username profilePicture branch contactNumber experience totalBookedPatients degrees customDegrees subDepartment timings designation title")
-                .select("-password -slots")
-                .lean(); // exclude heavy fields
+        if (userData?.refId && userData?.hospitals?.length) {
+            const hospitalId = userData.hospitals[0];
 
-            if (userData) {
-                userData.refId = doctorData;
+            const hospital = await HospitalModel.findById(hospitalId)
+                .select("tenantDbName")
+                .lean();
+
+            if (hospital?.tenantDbName) {
+                const conn = await getConnection(hospital.tenantDbName);
+
+                const Department = getDepartmentModel(conn);
+                const DoctorModel = getDoctorModel(conn);
+
+                const doctorData = await DoctorModel.findById(userData.refId)
+                    .populate({
+                        path: "department",
+                        model: Department,
+                    })
+                    .select("-password -slots")
+                    .lean();
+
+                if (doctorData) {
+                    userData.refId = doctorData;
+                }
             }
         }
 
@@ -142,25 +152,19 @@ export const getAllUsers = async (req, res, next) => {
         if (!user || (!user.id && !user._id)) {
             return res.status(401).json({ status: 401, message: "Unauthorized" });
         }
-
-        const profile = await UserModel.findById(user.id || user._id).lean();
-        if (!profile) {
-            return res.status(404).json({ message: "Profile not found" });
-        }
+        console.log("/all-users?pa", hospitalId);
 
         let query = {
             isDeleted: false,
-            "hospitals.hospitalId": new mongoose.Types.ObjectId(hospitalId),
+            hospitals: { $in: [hospitalId] },
         };
-
         const { page, limit, skip } = getPaginationOptions(req);
 
+        console.log("/all-users?pa", query);
         const [users, total] = await Promise.all([
             UserModel.find(query)
                 .select('-password')
-                .populate({
-                    path: "hospitals.hospitalId",
-                })
+                .populate("hospitals")
                 .sort({ createdAt: -1 })
                 .skip(skip)
                 .limit(limit),
@@ -1153,15 +1157,12 @@ export const addpersonalAssistant = async (req, res, next) => {
             password: hashedPassword,
             contact,
             role: 'personalAssistant',
-            hospitalId: hosId,
+            hospitals: [hosId],
             branchId: branchId,
             status: true
         });
 
-        // 2. Add to Hospital Staff
-        await HospitalModel.findByIdAndUpdate(hosId, {
-            $addToSet: { staff: user._id }
-        });
+
 
         // 3. Create Profile in TENANT DB
         const tenant = await getTenantConnection(hosId);

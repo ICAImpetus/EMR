@@ -9,7 +9,11 @@ export const personalAssistantApi = {
   updatePatient: (data) => API.post("/common/patient/update-patient", data),
   fetchIllness: () => API.get("/common/patient/illness"),
   getUsers: (params) => API.get("/users", { params }),
-  getProfile: () => API.get("/assitant/auth/profile"),
+  getProfile: (hospitalId) => API.get("/assitant/auth/profile", {
+    params: {
+      hospitalId
+    }
+  }),
   loadPatient: (params) => API.get("/assitant/no-assessment-patient", { params }),
   assessmentsPatient: (params) => API.get("/assitant/get-assessment-patient", { params }),
   getAllPatient: (params = {}) =>

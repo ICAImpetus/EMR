@@ -6,6 +6,7 @@ import { toast } from "react-toastify";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faClock, faLink, faFileMedicalAlt, faPrescription, faRupeeSign, faStethoscope, faSyncAlt, faUserPlus } from "@fortawesome/free-solid-svg-icons";
 import { useNavigate } from "react-router-dom";
+import { HospitalContextHook } from "../../../Context/HospitalContext";
 
 const DashboardComponent = () => {
   const [text, setText] = useState("");
@@ -89,6 +90,8 @@ const DashboardComponent = () => {
   }, [currentPatientForPrescription]);
 
   const navigate = useNavigate()
+
+  const { selectedHospital } = HospitalContextHook()
 
   const { request: loadpatient, loading, error } = useApi(doctorApi.loadPatient)
   const { request: getAllIllnessAndPharmacydata, loading: loadillnessAndMedicien, error: errorloadillnessAndMedicien } = useApi(doctorApi.getAllIllnessAndPharmacydata)
@@ -268,7 +271,8 @@ const DashboardComponent = () => {
   };
   const handleLoadPatient = async () => {
     try {
-      const res = await loadpatient()
+      if (!selectedHospital) return
+      const res = await loadpatient({ hospitalId: selectedHospital })
       console.log(res)
 
       setPatients(res?.data?.todayPatient)
@@ -382,7 +386,7 @@ const DashboardComponent = () => {
     fetchIllness()
     handleLoadPatient()
 
-  }, [])
+  }, [selectedHospital])
   //  Open Modal
   const showPrescriptionModal = (patientId) => {
     const patient = patients.find((p) => p._id === patientId);

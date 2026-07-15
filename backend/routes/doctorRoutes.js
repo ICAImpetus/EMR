@@ -7,7 +7,7 @@ import tenantResolver from "../middlewares/tenantResolver.js";
 
 const app = express.Router()
 
-app.get('/all-illness-phaddDarma', verifyToken, tenantResolver, getAllIllness)
+app.get('/all-illness-pharma', verifyToken, getAllIllness)
 app.post('/create-doctor', verifyToken, createDoctor)
 app.get('/get-all-doctors-by-branch', verifyToken, getAllDoctorsByBranch)
 app.get('/get-all-assitant-by-branch', verifyToken, getAllAssistantByBranch)
@@ -17,9 +17,9 @@ app.post('/save-prescribtion', verifyToken, tenantResolver, upload.single("presc
 app.get('/auth/profile', verifyToken, getProfile)
 app.post('/auth/verfiyPin', verifyToken, verifyPin)
 app.put('/auth/edit-profile', upload.none(), verifyToken, editProfile)
-app.get('/today-Patient', verifyToken, tenantResolver, todayPatient)
+app.get('/today-Patient', verifyToken, todayPatient)
 app.get("/daily-activity", verifyToken, tenantResolver, dailyActivity)
-app.get('/all-patient-record', verifyToken, tenantResolver, getAllPatientRecords)
+app.get('/all-patient-record', verifyToken, getAllPatientRecords)
 app.post('/create-pa', verifyToken, PACreate)
 
 app.post('/ask-ai', verifyToken, askAI)

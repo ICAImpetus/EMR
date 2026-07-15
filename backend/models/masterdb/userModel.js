@@ -29,8 +29,21 @@ export const UserSchema = new mongoose.Schema({
   role: { type: String, enum: ['superadmin', 'admin', 'medicalDirector', 'doctor', 'personalAssistant'], required: true },
 
   status: { type: Boolean, default: false },
-  hospitals: [HospitalSchema],
-  branches: [BranchSchema],
+  hospitals: {
+    type: [{
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "hospital",
+    }],
+    default: [],
+  },
+
+  branches: {
+    type: [{
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "branch",
+    }],
+    default: [],
+  },
   experience: { type: Number, default: 0 },
   whatsappNumber: { type: String, default: null },
   refId: { type: mongoose.Schema.Types.ObjectId, ref: "user" },

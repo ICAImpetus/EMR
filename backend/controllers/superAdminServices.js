@@ -159,18 +159,19 @@ export const editProfile = async (req, res) => {
 }
 
 export const addAdmin = async (req, res) => {
-    try {
-        const { name, email, contact, password, creationfor, experience, role, branchId, whatsappNumber } = req.body;
+    console.log("req.body", req.body);
 
-        if (!email || !password) return res.status(400).json({ message: 'Email and Password are required' });
+    try {
+        const { name, email, contact, password, experience, role, whatsappNumber, hospitals } = req.body;
+
+        if (!email || !password || !name) return res.status(400).json({ message: 'Name And Email and Password are required' });
 
         const checkAdmin = await UserModel.findOne({ email: email, isDeleted: false });
         if (checkAdmin) return res.status(400).json({ message: 'Email already exists' });
 
         const hashedPassword = await bcrypt.hash(password, 10);
 
-        const hospitalIds = Array.isArray(creationfor) ? creationfor : [creationfor];
-        const branchIds = Array.isArray(branchId) ? branchId : (branchId ? [branchId] : hospitalIds);
+        const hospitalIds = Array.isArray(hospitals) ? hospitals : [hospitals];
 
         const newAdmin = await UserModel.create({
             role: role || 'admin',
@@ -181,36 +182,15 @@ export const addAdmin = async (req, res) => {
             experience: Number(experience) || 0,
             whatsappNumber: whatsappNumber || null,
             status: true,
-            hospitalId: hospitalIds.length > 0 ? hospitalIds[0] : null,
-            hospitalIds: hospitalIds
+            hospitals: hospitalIds
         });
-
-        // 2. Link to Hospital(s) (Zero-Knowledge)
-        const isStaff = ['doctor', 'personalAssistant'].includes(newAdmin.role);
-        const updateField = isStaff ? 'staff' : 'admins';
-
-        if (role === 'admin') {
-            await HospitalModel.updateMany(
-                { _id: { $in: hospitalIds } },
-                { $set: { adminId: newAdmin._id, admins: [newAdmin._id] } }
-            );
-        } else {
-            await HospitalModel.updateMany(
-                { _id: { $in: hospitalIds } },
-                { $addToSet: { [updateField]: newAdmin._id } }
-            );
-
-            if (role === 'medicalDirector') {
-                await HospitalModel.updateMany({ _id: { $in: hospitalIds } }, { $set: { medicalDirector: newAdmin._id } });
-            }
-        }
 
         await createAuditLog({
             action: 'USER_CREATED',
             performedBy: req.user.id,
             targetUser: newAdmin._id,
             details: `Created new ${newAdmin.role}: ${newAdmin.name}`,
-            hospitalId: hospitalIds[0],
+            hospitalId: hospitals,
         });
 
         return res.status(200).json({

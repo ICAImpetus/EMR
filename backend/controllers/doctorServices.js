@@ -5,7 +5,7 @@ import mongoose from "mongoose";
 import axios from "axios";
 import path from "path";
 import { createAuditLog } from "./auditLogServices.js";
-import { getAssistantModel, getConnection, getDepartmentModel, getDoctorModel, getHospitalModel, getMasterConnection, getUsertModel, MasterConn } from "../utills/tenantDbManager.js";
+import { getAssistantModel, getConnection, getDepartmentModel, getDoctorModel, getHospitalModel, getIllnessModel, getLabTestModel, getMasterConnection, getMedicationModel, getPatientModel, getUsertModel, MasterConn } from "../utills/tenantDbManager.js";
 import { getPaginationOptions, formatPaginationResponse } from "../utills/pagination.js";
 import { renderPrescription } from "../utills/templateRenderer.js";
 import { getPatientSummary } from "../middlewares/getPatientSummary.js";
@@ -90,8 +90,8 @@ export const createDoctor = async (req, res) => {
             password: hashedPassword,
             role: 'doctor',
             contact: req.body.contactNumber,
-            hospitals: [{ hospitalId: hospital?._id, name: hospital?.name }],
-            branches: [{ branchId: branchId }],
+            hospitals: [hospital?._id],
+            branches: [branchId],
             status: true,
             refId: doctor?._id
         });
@@ -146,8 +146,8 @@ export const PACreate = async (req, res) => {
             password: hashedPassword,
             contact,
             role: 'personalAssistant',
-            hospitals: [{ hospitalId: hospital?._id, name: hospital?.name }],
-            branches: [{ branchId: branchId }],
+            hospitals: [hospital?._id],
+            branches: [branchId],
             refId: pa?._id,
             status: true,
         });
@@ -392,6 +392,7 @@ export const editProfile = async (req, res) => {
 
 export const todayPatient = async (req, res) => {
     try {
+
         const doctorId = req.user.id;
         const startOfDay = new Date();
         startOfDay.setHours(0, 0, 0, 0);
@@ -399,13 +400,24 @@ export const todayPatient = async (req, res) => {
         const endOfDay = new Date();
         endOfDay.setHours(23, 59, 59, 999);
 
-        const { InitialAssessment: TenantAssessment, Patient: TenantPatient } = req.tenantModels;
+
+        const { hospitalId } = req.query;
+        if (!hospitalId) {
+            return res.status(400).json({ message: "Hospital ID is required" });
+        }
+        const hospital = await HospitalModel.findById(hospitalId);
+
+        if (!hospital) {
+            return res.status(404).json({ message: "Hospital not found" });
+        }
+        const conn = await getConnection(hospital?.tenantDbName);
+        const PatientModel = getPatientModel(conn);
 
         const { page, limit, skip } = getPaginationOptions(req);
 
         // 1. Fetch patients (No cross-db populate)
         const [patients, todayConsultations, todayPrescription, totalPatient] = await Promise.all([
-            TenantPatient.find({
+            PatientModel.find({
                 currentDoctorId: doctorId,
                 initialAssementId: { $ne: null },
                 currentPrescriptionId: { $eq: null },
@@ -416,32 +428,23 @@ export const todayPatient = async (req, res) => {
                 .limit(limit)
                 .lean(),
 
-            TenantPatient.countDocuments({
+            PatientModel.countDocuments({
                 currentDoctorId: doctorId,
                 createdAt: { $gte: startOfDay, $lte: endOfDay }
             }),
-            TenantPatient.countDocuments({
+            PatientModel.countDocuments({
                 currentDoctorId: doctorId,
                 createdAt: { $gte: startOfDay, $lte: endOfDay },
                 initialAssementId: { $ne: null },
                 currentPrescriptionId: { $ne: null },
             }),
-            TenantPatient.countDocuments({
+            PatientModel.countDocuments({
                 currentDoctorId: doctorId,
                 initialAssementId: { $ne: null },
                 currentPrescriptionId: { $eq: null },
             }),
         ]);
 
-        // 2. Manual Join for registerarId (PA Name)
-        const registrarIds = [...new Set(patients.map(p => p.registerarId).filter(id => id))];
-        const registrars = await UserModel.find({ _id: { $in: registrarIds } }).select('name').lean();
-        const registrarMap = new Map(registrars.map(r => [r._id.toString(), r.name]));
-
-        const enrichedPatients = patients.map(p => ({
-            ...p,
-            registerarId: p.registerarId ? { _id: p.registerarId, name: registrarMap.get(p.registerarId.toString()) } : null
-        }));
 
         const paginatedData = formatPaginationResponse(enrichedPatients, totalPatient, page, limit);
 
@@ -453,7 +456,7 @@ export const todayPatient = async (req, res) => {
                 todayPrescription
             },
             data: {
-                todayPatient: enrichedPatients,
+                todayPatient: patients,
                 ...paginatedData
             }
         })
@@ -465,14 +468,14 @@ export const todayPatient = async (req, res) => {
 
 export const getAllIllness = async (req, res) => {
     try {
-        if (!req.tenantModels) {
-            return res.status(400).json({ message: "Hospital context required" });
-        }
 
+        const IllnessModel = getIllnessModel()
+        const MedicationModel = getMedicationModel()
+        const LabtestModel = getLabTestModel()
         const [Illness, Mediciene, Labtest] = await Promise.all([
-            req.tenantModels.Illness.find(),
-            req.tenantModels.Medication.find(),
-            req.tenantModels.LabTest.find(),
+            IllnessModel.find(),
+            MedicationModel.find(),
+            LabtestModel.find(),
         ])
         return res.status(200).json({
             message: 'success', data: {
@@ -489,12 +492,19 @@ export const getAllIllness = async (req, res) => {
 
 export const getAllPatientRecords = async (req, res) => {
     try {
-        const user = req.user;
-        const { startDate, endDate, status } = req.query;
 
-        let query = {
-            currentDoctorId: user.id, currentPrescriptionId: { $ne: null }
-        };
+        const { hospitalId } = req.query;
+        if (!hospitalId) {
+            return res.status(400).json({ message: "Hospital ID is required" });
+        }
+        const hospital = await HospitalModel.findById(hospitalId);
+
+        if (!hospital) {
+            return res.status(404).json({ message: "Hospital not found" });
+        }
+        const conn = await getConnection(hospital?.tenantDbName);
+        const PatientModel = getPatientModel(conn);
+        // const IntitalAssesmentModel = getIntiti
 
         const start = new Date();
         start.setHours(0, 0, 0, 0);
@@ -517,40 +527,32 @@ export const getAllPatientRecords = async (req, res) => {
         }
         else if (status === "all") { }
 
-        const { Prescription: TenantPrescription, InitialAssessment: TenantAssessment, Patient: TenantPatient } = req.tenantModels;
+        // const { Prescription: TenantPrescription, InitialAssessment: TenantAssessment, Patient: TenantPatient } = req.tenantModels;
 
         const { page, limit, skip } = getPaginationOptions(req);
 
         const [patients, total] = await Promise.all([
-            TenantPatient.find(query).populate("initialAssementId currentPrescriptionId")
-                .populate({
-                    path: "treatmentHistory",
-                    populate: [
-                        { path: "prescriptionId", model: TenantPrescription },
-                        { path: "initialAssementId", model: TenantAssessment }
-                    ]
-                })
+            PatientModel.find(query).populate("initialAssementId currentPrescriptionId")
+                // .populate({
+                //     path: "treatmentHistory",
+                //     populate: [
+                //         { path: "prescriptionId", model: TenantPrescription },
+                //         { path: "initialAssementId", model: TenantAssessment }
+                //     ]
+                // })
                 .sort({ updatedAt: -1 })
                 .skip(skip)
                 .limit(limit)
                 .lean(),
-            TenantPatient.countDocuments(query)
+            PatientModel.countDocuments(query)
         ]);
 
-        // 2. Manual Join for registerarId (PA Name)
-        const registrarIds = [...new Set(patients.map(p => p.registerarId).filter(id => id))];
-        const registrars = await UserModel.find({ _id: { $in: registrarIds } }).select('name').lean();
-        const registrarMap = new Map(registrars.map(r => [r._id.toString(), r.name]));
 
-        const enrichedPatients = patients.map(p => ({
-            ...p,
-            registerarId: p.registerarId ? { _id: p.registerarId, name: registrarMap.get(p.registerarId.toString()) } : null
-        }));
 
         return res.status(200).json({
             message: "success",
             data: {
-                data: enrichedPatients,
+                data: patients,
                 pagination: formatPaginationResponse([], total, page, limit).pagination
             }
         });

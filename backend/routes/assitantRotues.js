@@ -16,9 +16,9 @@ app.post('/patient/register-patient', verifyToken, tenantResolver, upload.fields
 app.get('/auth/profile', verifyToken, getProfile)
 app.put('/auth/edit-profile', upload.none(), verifyToken, editProfile)
 app.get('/today-patient', verifyToken, tenantResolver, getAllPatientRecords)
-app.get('/no-assessment-patient', verifyToken, tenantResolver, getWitNoAssessmentPatient)
-app.get('/all-patient-record', verifyToken, tenantResolver, getAllPatientRecords)
-app.get('/get-assessment-patient', verifyToken, tenantResolver, getAssessmentPatients)
+app.get('/no-assessment-patient', verifyToken, getWitNoAssessmentPatient)
+app.get('/all-patient-record', verifyToken, getAllPatientRecords)
+app.get('/get-assessment-patient', verifyToken, getAssessmentPatients)
 app.get("/daily-activity", verifyToken, tenantResolver, dailyActivity)
 app.post('/intital-assement', verifyToken, tenantResolver, saveInitialAssessment)
 export default app

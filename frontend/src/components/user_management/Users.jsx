@@ -168,7 +168,7 @@ const Users = () => {
   const currentUserRole = localStorage.getItem("role"); // 'admin' or 'medicalDirector'
   const [currentPage, setCurrentPage] = useState(1);
   const [pagination, setPagination] = useState(null);
-
+  const [expandedHospitals, setExpandedHospitals] = useState({});
   const [searchTerm, setSearchTerm] = useState("");
 
   // Modal states
@@ -184,7 +184,7 @@ const Users = () => {
     email: "",
     contact: "",
     password: "",
-    creationfor: [],
+    hospitals: [],
     role: "admin",
     experience: "",
     whatsappNumber: "",
@@ -198,15 +198,13 @@ const Users = () => {
 
   console.log("selectedHospital", selectedHospital);
 
-  useEffect(() => {
-    fetchInitialData();
-  }, []);
 
   const fetchInitialData = async (page = currentPage) => {
     setLoading(true);
+    if (!selectedHospital) return
     try {
       const [usersRes] = await Promise.all([
-        superAdminApi.getAllUsers({ page, limit: 10, selectedHospital }),
+        superAdminApi.getAllUsers({ page, limit: 10, hospitalId: selectedHospital }),
       ]);
 
       setUsers(usersRes.data.data || []);
@@ -222,7 +220,7 @@ const Users = () => {
 
   useEffect(() => {
     fetchInitialData(currentPage);
-  }, [currentPage]);
+  }, [currentPage, selectedHospital]);
 
   const handlePageChange = (newPage) => {
     setCurrentPage(newPage);
@@ -232,66 +230,13 @@ const Users = () => {
     e.preventDefault();
     setIsSubmitting(true);
     try {
-      if (isEditMode) {
-        // Prepare payload excluding password if empty
-        const payload = { ...formData };
-        if (!payload.password) delete payload.password;
+      await superAdminApi.addAdminUser(formData)
 
-        if (formData.role === "personalAssistant") {
-          await superAdminApi.updateUser(editUserId, {
-            ...payload,
-            paObject: {
-              assignDoctors: formData.doctorId,
-              shiftTiming: formData.shiftTiming || "General Shift",
-              experience: formData.experience,
-              qualification: formData.qualification,
-            },
-          });
-        } else if (formData.role === "doctor") {
-          await superAdminApi.updateUser(editUserId, {
-            ...payload,
-            doctorObject: {
-              experience: formData.experience,
-              qualification: formData.qualification,
-            },
-          });
-        } else {
-          await superAdminApi.updateUser(editUserId, payload);
-        }
-        alert(`${formatRoleName(formData.role)} updated successfully`);
-        setIsModalOpen(false);
-        fetchInitialData();
-        resetForm();
-      } else {
-        if (formData.role === "personalAssistant") {
-          await superAdminApi.createPA({
-            ...formData,
-            hospital: Array.isArray(formData.creationfor)
-              ? formData.creationfor[0]
-              : formData.creationfor,
-            branch: Array.isArray(formData.creationfor)
-              ? formData.creationfor[0]
-              : formData.creationfor, // Simplified for now
-          });
-        } else if (formData.role === "doctor") {
-          await superAdminApi.addDoctor({
-            ...formData,
-            hospital: Array.isArray(formData.creationfor)
-              ? formData.creationfor[0]
-              : formData.creationfor,
-            branch: Array.isArray(formData.creationfor)
-              ? formData.creationfor[0]
-              : formData.creationfor,
-          });
-        } else {
-          await superAdminApi.addAdminUser(formData);
-        }
+      alert(`${formatRoleName(formData.role)} created successfully`);
+      setIsModalOpen(false);
+      fetchInitialData();
+      resetForm();
 
-        alert(`${formatRoleName(formData.role)} created successfully`);
-        setIsModalOpen(false);
-        fetchInitialData();
-        resetForm();
-      }
     } catch (err) {
       console.error(
         isEditMode ? "Error updating user:" : "Error adding user:",
@@ -312,7 +257,7 @@ const Users = () => {
       email: "",
       contact: "",
       password: "",
-      creationfor: [],
+      hospitals: [],
       role: "admin",
       experience: "",
       whatsappNumber: "",
@@ -329,7 +274,7 @@ const Users = () => {
       email: user.email || "",
       contact: user.contact || "",
       password: "", // blank password for edit, only update if typed
-      creationfor:
+      hospitals:
         user.hospitalIds && user.hospitalIds.length > 0
           ? user.hospitalIds.map((h) => h._id)
           : user.hospitalId
@@ -417,6 +362,13 @@ const Users = () => {
 
   };
 
+
+  const toggleHospital = (userId) => {
+    setExpandedHospitals((prev) => ({
+      ...prev,
+      [userId]: !prev[userId],
+    }));
+  };
 
   if (loading && users.length === 0) {
     return (
@@ -549,8 +501,7 @@ const Users = () => {
             <thead>
               <tr>
                 <th>User Details</th>
-                <th>Email Address</th>
-                <th>Account Role</th>
+                <th>User Role</th>
                 <th>Affiliated Hospital</th>
                 <th style={{ textAlign: "right" }}>Actions</th>
               </tr>
@@ -584,23 +535,46 @@ const Users = () => {
                       className="hortizontal-list-tags"
                       style={{ display: "flex", flexWrap: "wrap", gap: "4px" }}
                     >
-                      {user.hospitalIds && user.hospitalIds.length > 0 ? (
-                        user.hospitalIds.map((hosp, i) => (
-                          <span
-                            key={i}
-                            className="hospital-tag"
-                            title={hosp.name}
-                          >
-                            <Building2 size={12} />
-                            {hosp.name}
-                          </span>
-                        ))
+                      {user.hospitals && user.hospitals.length > 0 ? (
+                        <>
+                          {user.hospitals.slice(0, 1).map((hosp, i) => (
+                            <span
+                              key={i}
+                              className="hospital-tag"
+                              title={hosp.name}
+                            >
+                              <Building2 size={12} />
+                              {hosp.name}
+                            </span>
+                          ))}
+
+                          {user.hospitals.length > 1 && (
+                            <button
+                              className="hospital-more-btn"
+                              onClick={() => toggleHospital(user._id)}
+                            >
+                              {expandedHospitals[user._id]
+                                ? "Show Less"
+                                : `+${user.hospitals.length - 1} More`}
+                            </button>
+                          )}
+
+                          {expandedHospitals[user._id] &&
+                            user.hospitals.slice(1).map((hosp, i) => (
+                              <span
+                                key={i + 1}
+                                className="hospital-tag"
+                                title={hosp.name}
+                              >
+                                <Building2 size={12} />
+                                {hosp.name}
+                              </span>
+                            ))}
+                        </>
                       ) : (
                         <span className="hospital-tag">
                           <Building2 size={12} />
-                          {user.hospitalId?.name ||
-                            user.hospital?.name ||
-                            "Global Admin"}
+                          Global Admin
                         </span>
                       )}
                     </div>
@@ -699,7 +673,7 @@ const Users = () => {
                         <div className="role-icon-box admin-icon">
                           <UserCog size={24} />
                         </div>
-                        <h4>Administrator</h4>
+                        <h4>Admin</h4>
                         <p>
                           Manage hospital entities and high-level
                           configurations.
@@ -914,14 +888,14 @@ const Users = () => {
                       <SearchableMultiSelect
                         options={hospitals}
                         selectedValues={
-                          Array.isArray(formData.creationfor)
-                            ? formData.creationfor
-                            : formData.creationfor
-                              ? [formData.creationfor]
+                          Array.isArray(formData.hospitals)
+                            ? formData.hospitals
+                            : formData.hospitals
+                              ? [formData.hospitals]
                               : []
                         }
                         onSelect={(values) =>
-                          setFormData({ ...formData, creationfor: values })
+                          setFormData({ ...formData, hospitals: values })
                         }
                         placeholder="Select hospitals..."
                         icon={Building2}

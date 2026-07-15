@@ -9,6 +9,7 @@ import * as XLSX from "xlsx";
 import { saveAs } from "file-saver";
 import { useNavigate } from 'react-router-dom';
 import Pagination from '../../Common/Pagination';
+import { HospitalContextHook } from '../../../Context/HospitalContext';
 
 const PatientRecords = () => {
   const [patients, setPatients] = useState([]);
@@ -23,9 +24,11 @@ const PatientRecords = () => {
   const navigate = useNavigate()
   // Yeh mock data table structure ko maintain karne ke liye hai
   const { request: loadpatient, loading, error } = useApi(doctorApi.getAllPatient)
+  const { selectedHospital } = HospitalContextHook()
   const handleLoadPatient = async (page = currentPage) => {
     try {
-      const res = await loadpatient({ date, page, limit: 10 })
+      if (!selectedHospital) return
+      const res = await loadpatient({ date, page, limit: 10, hospitalId: selectedHospital })
       setPatients(res?.data?.data || [])
       setPagination(res?.data?.pagination)
     } catch (error) {
@@ -35,7 +38,7 @@ const PatientRecords = () => {
 
   useEffect(() => {
     handleLoadPatient(currentPage)
-  }, [currentPage])
+  }, [currentPage, selectedHospital])
 
   const handlePageChange = (newPage) => {
     setCurrentPage(newPage);
@@ -286,9 +289,9 @@ const PatientRecords = () => {
         </table>
       </div>
 
-      <Pagination 
-        pagination={pagination} 
-        onPageChange={handlePageChange} 
+      <Pagination
+        pagination={pagination}
+        onPageChange={handlePageChange}
       />
       {selectedPatient && (
         <div className="modal">

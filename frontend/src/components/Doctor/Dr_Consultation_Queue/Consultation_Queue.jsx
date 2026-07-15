@@ -11,6 +11,7 @@ import moment from "moment";
 import { prescriptionTemplateApi } from "../../../api/apiService";
 import html2canvas from "html2canvas";
 import { jsPDF } from "jspdf";
+import { HospitalContextHook } from "../../../Context/HospitalContext";
 
 const ConsultationQueue = () => {
   const [patients, setPatients] = useState([]);
@@ -73,10 +74,25 @@ const ConsultationQueue = () => {
   //  API Hook
   const { request: loadpatient, loading } = useApi(doctorApi.loadPatient);
 
+  const { selectedHospital } = HospitalContextHook()
+  const { request: getAllIllnessAndPharmacydata, loading: loadillnessAndMedicien, error: errorloadillnessAndMedicien } = useApi(doctorApi.getAllIllnessAndPharmacydata)
+  const {
+    request: savePriscribtion,
+    loading: loadingsavePriscribtion,
+    error: errorsavePriscribtion,
+  } = useApi(doctorApi.savePrescribtion);
+
+  const {
+    request: getLoadIllness,
+    loading: loadingIllnessBySymptoms,
+    error: errorIllnessBySymptoms,
+  } = useApi(doctorApi.getIllnessBySymtomps);
+
   //  Load Patients (Same as Dashboard)
   const handleLoadPatient = async (page = currentPage) => {
     try {
-      const res = await loadpatient({ page, limit: 10 });
+      if (!selectedHospital) return
+      const res = await loadpatient({ page, limit: 10, hospitalId: selectedHospital });
       setPatients(res?.data?.todayPatient || []);
       setPagination(res?.data?.pagination);
     } catch (error) {
@@ -317,19 +333,6 @@ const ConsultationQueue = () => {
       window.print();
     }
   };
-
-  const { request: getAllIllnessAndPharmacydata, loading: loadillnessAndMedicien, error: errorloadillnessAndMedicien } = useApi(doctorApi.getAllIllnessAndPharmacydata)
-  const {
-    request: savePriscribtion,
-    loading: loadingsavePriscribtion,
-    error: errorsavePriscribtion,
-  } = useApi(doctorApi.savePrescribtion);
-
-  const {
-    request: getLoadIllness,
-    loading: loadingIllnessBySymptoms,
-    error: errorIllnessBySymptoms,
-  } = useApi(doctorApi.getIllnessBySymtomps);
   useEffect(() => {
     const fetchIllness = async () => {
 
@@ -355,7 +358,7 @@ const ConsultationQueue = () => {
     fetchIllness()
     handleLoadPatient()
 
-  }, [])
+  }, [selectedHospital])
   const handleLoadIllness = async () => {
     if (selectedState.selectedSymtompsData.length === 0) return;
     try {
