@@ -246,6 +246,62 @@ textarea:focus {
     border-color: var(--primary-color);
 }
 
+.upload-controls {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.upload-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border: 1px solid var(--primary-color);
+    border-radius: 8px;
+    background-color: var(--primary-light);
+    color: var(--primary-color);
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.upload-btn input {
+    display: none;
+}
+
+.upload-btn:hover {
+    background-color: var(--secondary-color);
+    color: white;
+}
+
+.checkbox-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-medium);
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.upload-status {
+    font-size: 13px;
+    color: var(--text-medium);
+}
+
+.upload-status.error {
+    color: #b42318;
+}
+
+.upload-status.success {
+    color: #027a48;
+}
+
+.selected-files {
+    color: var(--text-medium);
+    font-size: 13px;
+}
+
 /* 8. Responsive (Original) */
 @media (max-width: 768px) {
     .vitals-grid {

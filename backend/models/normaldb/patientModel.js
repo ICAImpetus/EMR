@@ -69,6 +69,12 @@ export const patientSchema = new mongoose.Schema(
             default: null
         },
 
+        branchId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "branch",
+            default: null
+        },
+
         /*CURRENT / LAST TREATMENT (FAST ACCESS) */
         currentDoctorId: {
             type: mongoose.Schema.Types.ObjectId,

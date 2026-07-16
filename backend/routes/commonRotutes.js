@@ -45,7 +45,7 @@ app.put('/hospital/assign-doctor-department', verifyToken, tenantResolver, hospi
 
 // Patient
 app.put('/change-status', verifyToken, tenantResolver, changePatientStatus)
-app.post('/patient/register-patient', verifyToken, tenantResolver, upload.fields([{ name: 'files' },
+app.post('/patient/register-patient', verifyToken, upload.fields([{ name: 'files' },
 { name: "aadhaarFront" },
 { name: "aadhaarBack" }
 ]), registerPatient)

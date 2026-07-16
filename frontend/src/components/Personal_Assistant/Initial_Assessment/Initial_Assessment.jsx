@@ -1,12 +1,13 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import "./Initial_Assessment.css";
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faEye, faFile, faPlus, faSearch, faClose } from '@fortawesome/free-solid-svg-icons';
+import { faEye, faFile, faPlus, faSearch, faClose, faUpload } from '@fortawesome/free-solid-svg-icons';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useApi } from '../../../api/useApi';
 import { personalAssistantApi } from '../../../api/apiService';
 import Pagination from '../../Common/Pagination';
 import { toast } from 'react-toastify';
+import { HospitalContextHook } from '../../../Context/HospitalContext';
 
 const Initialassessment = () => {
   // State to toggle form visibility
@@ -16,6 +17,14 @@ const Initialassessment = () => {
   const [selectedPatient, setSelectedPatient] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
+  const [selectedFiles, setSelectedFiles] = useState([]);
+  const [mergeWithExistingPatient, setMergeWithExistingPatient] = useState(false);
+  const [uploadError, setUploadError] = useState("");
+  const [uploadSuccess, setUploadSuccess] = useState("");
+  const [uploadingFiles, setUploadingFiles] = useState(false);
+  const fileInputRef = useRef(null);
+  const MAX_UPLOAD_SIZE_MB = 5;
+  const MAX_UPLOAD_SIZE_BYTES = MAX_UPLOAD_SIZE_MB * 1024 * 1024;
   // const navigate = useNavigate()
 
   const [assessmentData, setAssessmentData] = useState({
@@ -38,6 +47,7 @@ const Initialassessment = () => {
   const location = useLocation();
   const editPatient = location.state?.patient || null;
 
+  const { selectedHospital } = HospitalContextHook()
 
   useEffect(() => {
     if (editPatient) {
@@ -91,10 +101,13 @@ const Initialassessment = () => {
   // Dummy Data for Tabl
   const { request: loadpatient, loading, error } = useApi(personalAssistantApi.assessmentsPatient)
   const { request: saveIntialAssessment, loading: intiLoading, error: intialError } = useApi(personalAssistantApi.saveInitialAssessments)
+  const { request: uploadPatientDocuments, loading: uploadLoading, error: uploadApiError } = useApi(personalAssistantApi.uploadPatientDocuments)
 
   const handleLoadPatient = async (page = currentPage) => {
     try {
-      const res = await loadpatient({ page, limit: 10 })
+
+      if (!selectedHospital) return
+      const res = await loadpatient({ page, limit: 10, hospitalId: selectedHospital })
       setPatients(res?.data || [])
       setPagination(res?.pagination)
     } catch (error) {
@@ -104,7 +117,7 @@ const Initialassessment = () => {
 
   useEffect(() => {
     handleLoadPatient(currentPage)
-  }, [currentPage])
+  }, [currentPage, selectedHospital])
 
   const handlePageChange = (newPage) => {
     setCurrentPage(newPage);
@@ -112,9 +125,9 @@ const Initialassessment = () => {
 
   const handleSaveIntialAssement = async (patientId, data) => {
     try {
-      console.log("Call");
 
-      const res = await saveIntialAssessment(patientId, data)
+
+      const res = await saveIntialAssessment(patientId, data, { hospitalId: selectedHospital })
       handleLoadPatient()
       toast.success(res.message)
       setSelectedPatient(null)
@@ -127,16 +140,86 @@ const Initialassessment = () => {
     }
   }
 
-
-  useEffect(() => {
-    handleLoadPatient()
-
-  }, [])
-
   useEffect(() => {
     if (intialError) toast.error(intialError)
     if (error) toast.error(error)
-  }, [intialError, error])
+    if (uploadApiError) toast.error(uploadApiError)
+  }, [intialError, error, uploadApiError])
+
+  const resetUploadState = () => {
+    setSelectedFiles([]);
+    setUploadError("");
+    setUploadSuccess("");
+    setMergeWithExistingPatient(false);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  };
+
+  const handleFileChange = (e) => {
+    const files = Array.from(e.target.files || []);
+    setUploadError("");
+    setUploadSuccess("");
+
+    if (!files.length) {
+      setUploadError("Please choose at least one file.");
+      setSelectedFiles([]);
+      return;
+    }
+
+    const emptyFile = files.find((file) => !file || file.size === 0);
+    if (emptyFile) {
+      setUploadError("The selected file is empty. Please choose a valid document.");
+      setSelectedFiles([]);
+      e.target.value = "";
+      return;
+    }
+
+    const oversizedFile = files.find((file) => file.size > MAX_UPLOAD_SIZE_BYTES);
+    if (oversizedFile) {
+      setUploadError(`"${oversizedFile.name}" exceeds the ${MAX_UPLOAD_SIZE_MB} MB size limit.`);
+      setSelectedFiles([]);
+      e.target.value = "";
+      return;
+    }
+
+    setSelectedFiles(files);
+    setUploadSuccess(`${files.length} file${files.length > 1 ? 's' : ''} ready to upload.`);
+  };
+
+  const handleUploadPastDocuments = async () => {
+    if (!selectedPatient?._id) {
+      setUploadError("Please select a patient before uploading documents.");
+      return;
+    }
+
+    if (!selectedFiles.length) {
+      setUploadError("Please select a file before uploading.");
+      return;
+    }
+
+    try {
+      setUploadingFiles(true);
+      setUploadError("");
+      setUploadSuccess("");
+
+      const formData = new FormData();
+      selectedFiles.forEach((file) => formData.append("documents", file));
+      formData.append("patientId", selectedPatient._id);
+      formData.append("categories", JSON.stringify(["Past Documents"]));
+      formData.append("fileCount", JSON.stringify([selectedFiles.length]));
+      formData.append("mergeWithExistingPatient", String(mergeWithExistingPatient));
+
+      const res = await uploadPatientDocuments(selectedPatient._id, formData, { hospitalId: selectedHospital });
+      toast.success(res?.message || "Past documents uploaded successfully.");
+      resetUploadState();
+    } catch (error) {
+      console.error(error);
+      setUploadError(error?.response?.data?.message || "Failed to upload documents.");
+    } finally {
+      setUploadingFiles(false);
+    }
+  };
 
   const filteredPatients = useMemo(() => {
     if (!searchTerm) return patients;
@@ -252,9 +335,9 @@ const Initialassessment = () => {
         </table>
       </div>
 
-      <Pagination 
-        pagination={pagination} 
-        onPageChange={handlePageChange} 
+      <Pagination
+        pagination={pagination}
+        onPageChange={handlePageChange}
       />
 
       {/* Assessment Form (Conditionally rendered based on state) */}
@@ -268,16 +351,64 @@ const Initialassessment = () => {
         >
           <div className="modal-header">
             <h3 style={{ marginBottom: "20px" }}>Initial Assessment Form</h3>
-            <button
-              className="close-modal"
-              onClick={() => {
-                setShowForm(false)
-                setSelectedPatient(null)
-              }}
-            >
-              <FontAwesomeIcon icon={faClose} />
 
-            </button>
+            <div className="upload-controls">
+              <label className="upload-btn">
+                <FontAwesomeIcon icon={faUpload} />
+                <span>{uploadingFiles ? "Uploading..." : "Upload Past Docs"}</span>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  multiple
+                  onChange={handleFileChange}
+                  accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.txt"
+                />
+              </label>
+
+              <label className="checkbox-label">
+                <input
+                  type="checkbox"
+                  checked={mergeWithExistingPatient}
+                  onChange={(e) => setMergeWithExistingPatient(e.target.checked)}
+                />
+                Merge with existing patient
+              </label>
+
+              <button
+                type="button"
+                className="btn btn-outline"
+                onClick={handleUploadPastDocuments}
+                disabled={uploadLoading || !selectedFiles.length}
+              >
+                {uploadLoading ? "Uploading..." : "Save Docs"}
+              </button>
+
+              <button
+                className="close-modal"
+                onClick={() => {
+                  resetUploadState();
+                  setShowForm(false)
+                  setSelectedPatient(null)
+                }}
+              >
+                <FontAwesomeIcon icon={faClose} />
+              </button>
+            </div>
+
+            {uploadError && (
+              <div className="upload-status error">{uploadError}</div>
+            )}
+
+            {!uploadError && uploadSuccess && (
+              <div className="upload-status success">{uploadSuccess}</div>
+            )}
+
+            {!uploadError && selectedFiles.length > 0 && (
+              <div className="selected-files">
+                Selected: {selectedFiles.map((file) => file.name).join(", ")}
+              </div>
+            )}
+
           </div>
 
           {/* ================= Patient Info ================= */}

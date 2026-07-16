@@ -30,7 +30,7 @@ const PatientHistory = () => {
 
         if (!selectedHospital) return
         try {
-            const res = await loadpatient({ date, page, limit: 10 })
+            const res = await loadpatient({ date, page, limit: 10, hospitalId: selectedHospital })
             setPatients(res?.data || [])
             setPagination(res?.pagination)
         } catch (error) {

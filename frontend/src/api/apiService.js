@@ -5,8 +5,14 @@ export const CommonApi = {
 }
 
 export const personalAssistantApi = {
-  registerPatient: (data) => API.post("/common/patient/register-patient", data),
+  registerPatient: (data, params) => API.post("/common/patient/register-patient", data, { params }),
   updatePatient: (data) => API.post("/common/patient/update-patient", data),
+  uploadPatientDocuments: (patientId, formData, params) => API.post("/common/patient/update-patient", formData, {
+    params,
+    headers: {
+      'Content-Type': 'multipart/form-data'
+    }
+  }),
   fetchIllness: () => API.get("/common/patient/illness"),
   getUsers: (params) => API.get("/users", { params }),
   getProfile: (hospitalId) => API.get("/assitant/auth/profile", {
@@ -25,7 +31,7 @@ export const personalAssistantApi = {
       }
     }),
 
-  saveInitialAssessments: (patientId, data) => API.post(`/assitant/intital-assement`, { patientId: patientId, initialAssessment: data }),
+  saveInitialAssessments: (patientId, data, params) => API.post(`/assitant/intital-assement`, { patientId: patientId, initialAssessment: data }, { params }),
 
 };
 

@@ -3,7 +3,7 @@ import mongoose from "mongoose";
 // import UserModel from "../models/masterdb/userModel.js";
 import { getPatientSummary } from "../middlewares/getPatientSummary.js";
 import { auditLog } from "../middlewares/apiLogger.middleware.js";
-import { getBranchModel, getConnection, getDepartmentModel, getDoctorModel, getHospitalModel, getMasterConnection, getPrescriptionModel, getUsertModel, MasterConn } from "../utills/tenantDbManager.js";
+import { getAssistantModel, getBranchModel, getConnection, getDepartmentModel, getDoctorModel, getHospitalModel, getMasterConnection, getPatientModel, getPrescriptionModel, getUsertModel, MasterConn } from "../utills/tenantDbManager.js";
 import { registerBranch, removeBranch as removeBranchFromIndex } from "../utills/branchIndex.js";
 import bcrypt from "bcryptjs";
 import { getPaginationOptions, formatPaginationResponse } from "../utills/pagination.js";
@@ -812,19 +812,36 @@ export const updateSingleDepartment = async (req, res, next) => {
 export const registerPatient = async (req, res, next) => {
     try {
         const user = req.user;
+        const { contact, doctorId, _id } = req.body;
+        const { hospitalId, refId } = req.query
+        console.log("refId", req.query);
 
-        const profile = await UserModel
-            .findById(user?.id)
-            .populate("hospitalId");
 
-        if (!profile || !profile.hospitalId) {
-            return res.status(400).json({
-                success: false,
-                message: "Profile or Hospital not found"
-            });
+        if (!hospitalId) {
+            return res.status(404).json({ message: "Hospital Id Not found" });
         }
 
-        const { contact, doctorId, _id } = req.body;
+        if (!refId) {
+            return res.status(404).json({ message: "Ref Id Not found" });
+        }
+        const hospital = await HospitalModel.findById(hospitalId);
+
+        if (!hospital) {
+            return res.status(404).json({ message: "Hospital not found" });
+        }
+
+
+        const conn = await getConnection(hospital?.tenantDbName);
+        const AssesmentModel = getAssistantModel(conn)
+        const PatientModel = getPatientModel(conn)
+
+        const profile = await AssesmentModel.findById(refId);
+
+        if (!profile) {
+            return res.status(404).json({ message: "Profile not found" });
+        }
+
+
 
         if (!contact) {
             return res.status(400).json({
@@ -833,15 +850,15 @@ export const registerPatient = async (req, res, next) => {
             });
         }
 
-        // Use TENANT DB for patient operations
-        const tenant = await getTenantConnection(profile.hospitalId._id);
-        const TenantPatient = tenant.models.Patient;
+
+
+
 
         const [totalPatients, existPhone] = await Promise.all([
-            TenantPatient.countDocuments({ hospitalId: profile.hospitalId._id }),
-            TenantPatient.findOne({
+            PatientModel.countDocuments({ hospitalId: profile?.hospitalId }),
+            PatientModel.findOne({
                 phone: contact,
-                hospitalId: profile.hospitalId._id,
+                hospitalId: profile?.hospitalId,
                 isDeleted: false
             })
         ]);
@@ -853,7 +870,7 @@ export const registerPatient = async (req, res, next) => {
             });
         }
 
-        const patientUid = `${profile.hospitalId.name
+        const patientUid = `${hospital.name
             .trim()
             .slice(0, 3)
             .toUpperCase()}-${totalPatients + 1}`;
@@ -899,7 +916,8 @@ export const registerPatient = async (req, res, next) => {
 
         const patientObject = {
             uid: patientUid,
-            hospitalId: profile.hospitalId._id,
+            hospitalId: hospitalId,
+            branchId: profile?.branchId,
             registerarId: profile._id,
             name: req.body?.name,
             gender: req.body?.gender,
@@ -923,7 +941,7 @@ export const registerPatient = async (req, res, next) => {
             currentDoctorId: doctorId || null,
         };
 
-        const newPatient = await TenantPatient.create(patientObject);
+        const newPatient = await PatientModel.create(patientObject);
 
         await HospitalModel.findByIdAndUpdate(
             profile.hospitalId._id,
@@ -934,12 +952,12 @@ export const registerPatient = async (req, res, next) => {
         setImmediate(async () => {
             try {
                 const summary = await getPatientSummary(files)
-                await TenantPatient.findByIdAndUpdate(newPatient?._id, {
+                await PatientModel.findByIdAndUpdate(newPatient?._id, {
                     pastDocumentSummary: summary,
                 })
             } catch (error) {
                 console.error("Summary failed:", error.message);
-                await TenantPatient.findByIdAndUpdate(newPatient._id, {
+                await PatientModel.findByIdAndUpdate(newPatient._id, {
                     summaryStatus: "failed"
                 });
             }

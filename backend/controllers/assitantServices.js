@@ -1,17 +1,34 @@
 // import UserModel from "../models/masterdb/userModel.js";
 // import HospitalModel from "../models/masterdb/hospital.js";
 import bcrypt from "bcryptjs";
-import { getAssistantModel, getMasterConnection, getUsertModel, MasterConn } from "../utills/tenantDbManager.js";
+import { getAssistantModel, getConnection, getDoctorModel, getHospitalModel, getInitialAssessmentModel, getMasterConnection, getPatientModel, getUsertModel, MasterConn } from "../utills/tenantDbManager.js";
 import { getPaginationOptions, formatPaginationResponse } from "../utills/pagination.js";
+import { populate } from "dotenv";
 
 
 
 const UserModel = getUsertModel()
-const HospitalModel = getMasterConnection(MasterConn)
+const HospitalModel = getHospitalModel()
 
 export const saveInitialAssessment = async (req, res, next) => {
     try {
         const { patientId, initialAssessment } = req.body;
+        const { hospitalId } = req.query;
+
+
+        if (!hospitalId) {
+            return res.status(400).json({ message: "Hospital ID is required" });
+        }
+        const hospital = await HospitalModel.findById(hospitalId);
+
+        if (!hospital) {
+            return res.status(404).json({ message: "Hospital not found" });
+        }
+        const conn = await getConnection(hospital?.tenantDbName);
+
+        const PatientModel = getPatientModel(conn)
+        const InitialAssesmentModel = getInitialAssessmentModel(conn)
+
 
         if (!patientId || !initialAssessment) {
             return res.status(400).json({
@@ -20,12 +37,7 @@ export const saveInitialAssessment = async (req, res, next) => {
             });
         }
 
-        if (!req.tenantModels) {
-            return res.status(400).json({ message: "Hospital context required" });
-        }
-        const { InitialAssessment: TenantAssessment, Patient: TenantPatient } = req.tenantModels;
-
-        const assessment = await TenantAssessment.create({
+        const assessment = await InitialAssesmentModel.create({
             patientId,
 
             vitals: {
@@ -50,7 +62,7 @@ export const saveInitialAssessment = async (req, res, next) => {
             createdBy: req.user?._id
         });
 
-        const updated = await TenantPatient.findByIdAndUpdate(patientId, {
+        const updated = await PatientModel.findByIdAndUpdate(patientId, {
             $set: {
                 initialAssementId: assessment._id,
                 status: "Assessment Done"
@@ -86,6 +98,11 @@ export const getWitNoAssessmentPatient = async (req, res, next) => {
         }
 
         const { hospitalId } = req.query;
+
+        const profile = await UserModel.findById(user?.id)?.select("refId").lean()
+        if (!profile?.refId) {
+            return res.status(400).json({ message: "Profile Not Found" });
+        }
         if (!hospitalId) {
             return res.status(400).json({ message: "Hospital ID is required" });
         }
@@ -98,7 +115,7 @@ export const getWitNoAssessmentPatient = async (req, res, next) => {
         const PatientModel = getPatientModel(conn);
 
         // Base query
-        let query = { registerarId: user?.id, initialAssementId: { $eq: null }, currentPrescriptionId: { $eq: null } };
+        let query = { registerarId: profile?.refId, initialAssementId: { $eq: null }, currentPrescriptionId: { $eq: null } };
         const startOfDay = new Date();
         startOfDay.setHours(0, 0, 0, 0);
         const endOfDay = new Date();
@@ -253,19 +270,35 @@ export const getAllPatientRecords = async (req, res, next) => {
 export const getAssessmentPatients = async (req, res, next) => {
     try {
         const user = req.user;
-        let query = {
-            registerarId: user?.id,
-        };
 
         const { hospitalId } = req.query;
+
         if (!hospitalId) {
             return res.status(400).json({ message: "Hospital ID is required" });
         }
-        const hospital = await HospitalModel.findById(hospitalId);
+
+
+
+        const [hospital, profile] = await Promise.all([
+            HospitalModel.findById(hospitalId),
+            UserModel.findById(user?.id)
+
+        ])
+        console.log("refId", profile);
+
+        if (!profile || !profile?.refId) {
+            return res.status(400).json({ message: "Profile not found  " });
+        }
+
 
         if (!hospital) {
             return res.status(404).json({ message: "Hospital not found" });
         }
+
+        let query = {
+            registerarId: profile?.refId,
+        };
+
         const conn = await getConnection(hospital?.tenantDbName);
         const PatientModel = getPatientModel(conn);
 
@@ -306,9 +339,12 @@ export const getProfile = async (req, res, next) => {
     try {
         const user = req.user
 
-        const { hospitalId, refId } = req.query;
-        if (refId) {
-            return res.status(400).json({ message: "RefId ID is required" });
+        const { hospitalId } = req.query;
+
+
+        const profile = await UserModel.findById(user?.id)?.select("refId").lean()
+        if (!profile?.refId) {
+            return res.status(400).json({ message: "Profile Not Found" });
         }
         if (!hospitalId) {
             return res.status(400).json({ message: "Hospital ID is required" });
@@ -323,21 +359,24 @@ export const getProfile = async (req, res, next) => {
 
         const conn = await getConnection(hospital?.tenantDbName);
         const AssitentModel = getAssistantModel(conn);
+        const DoctorModel = getDoctorModel(conn)
 
-        const assignDoctors = await AssitentModel.findById(refId).select('assignedDoctors')
-            .populate("assignedDoctors")
+        const assignDoctors = await AssitentModel.findById(profile?.refId)
+            .select('assignedDoctors')
+            .populate({
+                path: "assignedDoctors",
+                model: DoctorModel,
+
+            })
             .lean();
-        if (!masterUser) return res.status(404).json({ message: "user not found" });
+
+        console.log("assignDoctors", assignDoctors)
+
 
 
         return res.status(200).json({
             message: "Success",
-            data: {
-                // ...masterUser,
-                // hospitalId,
-                // profile,
-                assignDoctors
-            }
+            data: assignDoctors?.assignedDoctors
         });
     } catch (error) {
         console.error("Error in getProfile:", error.message);

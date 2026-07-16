@@ -20,5 +20,5 @@ app.get('/no-assessment-patient', verifyToken, getWitNoAssessmentPatient)
 app.get('/all-patient-record', verifyToken, getAllPatientRecords)
 app.get('/get-assessment-patient', verifyToken, getAssessmentPatients)
 app.get("/daily-activity", verifyToken, tenantResolver, dailyActivity)
-app.post('/intital-assement', verifyToken, tenantResolver, saveInitialAssessment)
+app.post('/intital-assement', verifyToken, saveInitialAssessment)
 export default app

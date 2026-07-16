@@ -155,15 +155,16 @@ const NewPatient = () => {
 
   const { request: registerPatient, loading: patientLoading, error: patientRegError } = useApi(personalAssistantApi.registerPatient)
   const { request: updatedPatient, loading: updatePatientLoading, error: updatepatientRegError } = useApi(personalAssistantApi.updatePatient)
-  const { request: fetchProfile } = useApi(personalAssistantApi.getProfile)
+  const { request: fetchProfile, loading: fetchProfileLoading } = useApi(personalAssistantApi.getProfile)
 
   const handleDoctorRefresh = async () => {
     if (!selectedHospital) return console.log("hospital not found");
 
     try {
       const res = await fetchProfile(selectedHospital);
-      if (res?.data?.assignDoctors) {
-        setAssignDoc(res.data.assignDoctors);
+
+      if (res?.data) {
+        setAssignDoc(res?.data);
       }
     } catch (error) {
       console.error("Error refreshing doctors list:", error);
@@ -225,7 +226,7 @@ const NewPatient = () => {
       });
 
       /* ================= API CALL ================= */
-      const res = await registerPatient(formdata);
+      const res = await registerPatient(formdata, { hospitalId: selectedHospital, refId: currentUser?.refId });
       toast.success("Patient Registered")
 
       // console.log("Patient Registered:", res);
@@ -530,11 +531,13 @@ const NewPatient = () => {
                 value={patient?.doctorId}
                 id="consultingDoctor" className="form-control" required defaultValue="">
                 <option value="" disabled>Select Doctor</option>
-                {console.log("AD", assinDoc)
-                }
-                {assinDoc?.length > 0 && (
+
+                {fetchProfileLoading && (
+                  <option disabled key={0} >Loading....</option>
+                )}
+                {!fetchProfileLoading && assinDoc?.length > 0 && (
                   assinDoc?.map((doc, index) => {
-                    return <option key={index} value={doc._id}>{`${doc.name} (${doc.departmentName})`}</option>
+                    return <option key={index} value={doc._id}>{`${doc.name}`}</option>
                   })
                 )}
               </select>
