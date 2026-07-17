@@ -501,6 +501,7 @@ const Users = () => {
             <thead>
               <tr>
                 <th>User Details</th>
+                <th>User Email</th>
                 <th>User Role</th>
                 <th>Affiliated Hospital</th>
                 <th style={{ textAlign: "right" }}>Actions</th>

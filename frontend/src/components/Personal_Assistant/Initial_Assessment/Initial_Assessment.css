@@ -246,11 +246,27 @@ textarea:focus {
     border-color: var(--primary-color);
 }
 
+.assessment-form .modal-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+}
+
+.assessment-form h3 {
+    margin: 0;
+    flex: 1 1 220px;
+}
+
 .upload-controls {
     display: flex;
     align-items: center;
+    justify-content: flex-end;
     gap: 12px;
     flex-wrap: wrap;
+    margin-left: auto;
 }
 
 .upload-btn {
@@ -284,23 +300,103 @@ textarea:focus {
     cursor: pointer;
 }
 
-.upload-status {
-    font-size: 13px;
+/* File upload section styles */
+.file-upload-section {
+    margin-top: 20px;
+}
+
+.file-upload-section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 12px;
+}
+
+.file-upload-section-heading h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-dark);
+}
+
+.file-upload-section-heading>div {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.checkbox-div {
+    display: flex;
+    align-items: center;
+}
+
+.file-upload-box {
+    border: 2px dashed var(--border-color);
+    border-radius: 8px;
+    padding: 30px;
+    text-align: center;
     color: var(--text-medium);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: var(--bg-light);
 }
 
-.upload-status.error {
-    color: #b42318;
+.file-upload-box i {
+    font-size: 28px;
+    color: var(--primary-color);
 }
 
-.upload-status.success {
-    color: #027a48;
+.file-upload-box p {
+    margin: 6px 0 0 0;
+    font-weight: 600;
+    color: var(--text-dark);
 }
 
-.selected-files {
-    color: var(--text-medium);
+.file-upload-box span {
     font-size: 13px;
+    color: var(--text-light);
 }
+
+.uploaded-files {
+    margin-top: 14px;
+}
+
+.uploaded-docs h4 {
+    margin: 0 0 8px 0;
+    font-size: 15px;
+}
+
+.uploaded-docs>div {
+    margin-bottom: 8px;
+}
+
+.uploaded-docs p {
+    margin: 4px 0;
+    color: var(--text-dark);
+}
+
+.uploaded-docs .ri-close-fill {
+    margin-left: 8px;
+}
+
+@media (max-width: 680px) {
+    .file-upload-section-heading {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .file-upload-section-heading>div {
+        width: 100%;
+        justify-content: space-between;
+    }
+}
+
+
 
 /* 8. Responsive (Original) */
 @media (max-width: 768px) {
@@ -355,6 +451,9 @@ textarea:focus {
     font-size: 24px;
     border: none;
     background: none;
+    align-self: flex-start;
+    padding: 0;
+    line-height: 1;
 }
 
 .ps-card {

@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 import { getAssistantModel, getConnection, getDoctorModel, getHospitalModel, getInitialAssessmentModel, getMasterConnection, getPatientModel, getUsertModel, MasterConn } from "../utills/tenantDbManager.js";
 import { getPaginationOptions, formatPaginationResponse } from "../utills/pagination.js";
 import { populate } from "dotenv";
+import { getPatientSummary } from "../middlewares/getPatientSummary.js";
 
 
 
@@ -11,81 +12,125 @@ const UserModel = getUsertModel()
 const HospitalModel = getHospitalModel()
 
 export const saveInitialAssessment = async (req, res, next) => {
-    try {
-        const { patientId, initialAssessment } = req.body;
-        const { hospitalId } = req.query;
+    console.log("req.query ", req.query);
+    console.log("req.logs ", req.body);
+    console.log("req.files ", req.files);
+
+    // try {
+    //     const { patientId, initialAssessment } = req.body;
+    //     const { hospitalId } = req.query;
 
 
-        if (!hospitalId) {
-            return res.status(400).json({ message: "Hospital ID is required" });
-        }
-        const hospital = await HospitalModel.findById(hospitalId);
+    //     if (!hospitalId) {
+    //         return res.status(400).json({ message: "Hospital ID is required" });
+    //     }
+    //     const hospital = await HospitalModel.findById(hospitalId);
 
-        if (!hospital) {
-            return res.status(404).json({ message: "Hospital not found" });
-        }
-        const conn = await getConnection(hospital?.tenantDbName);
+    //     if (!hospital) {
+    //         return res.status(404).json({ message: "Hospital not found" });
+    //     }
+    //     const conn = await getConnection(hospital?.tenantDbName);
 
-        const PatientModel = getPatientModel(conn)
-        const InitialAssesmentModel = getInitialAssessmentModel(conn)
+    //     const PatientModel = getPatientModel(conn)
+    //     const InitialAssesmentModel = getInitialAssessmentModel(conn)
 
 
-        if (!patientId || !initialAssessment) {
-            return res.status(400).json({
-                success: false,
-                message: "patientId and initialAssessment are required"
-            });
-        }
+    //     if (!patientId || !initialAssessment) {
+    //         return res.status(400).json({
+    //             success: false,
+    //             message: "patientId and initialAssessment are required"
+    //         });
+    //     }
 
-        const assessment = await InitialAssesmentModel.create({
-            patientId,
+    //     const files = req.files?.documents || [];
+    //     let finalData = [];
+    //     let index = 0;
 
-            vitals: {
-                bp: initialAssessment?.vitals?.bp || "",
-                heartRate: initialAssessment?.vitals?.heartRate || "",
-                temperature: initialAssessment?.vitals?.temperature || "",
-                respRate: initialAssessment?.vitals?.respRate || "",
-                spo2: initialAssessment?.vitals?.spo2 || "",
-                weight: initialAssessment?.vitals?.weight || "",
-                height: initialAssessment?.vitals?.height || "",
-                bloodgroup: initialAssessment?.vitals?.bloodgroup || ""
+    //     for (let i = 0; i < categories.length; i++) {
+    //         const category = categories[i];
+    //         const count = parseInt(counts[i] || 0);
 
-            },
+    //         let catFiles = [];
+    //         for (let j = 0; j < count; j++) {
+    //             if (files[index]) {
+    //                 catFiles.push({
+    //                     path: files[index].path.replace(/\\/g, "/")
+    //                 });
+    //                 index++;
+    //             }
+    //         }
 
-            complaint: initialAssessment?.complaint || "",
-            medicalHistory: initialAssessment?.medicalHistory || "",
-            physicalExam: initialAssessment?.physicalExam || "",
-            notes: initialAssessment?.notes || "",
+    //         finalData.push({
+    //             category,
+    //             files: catFiles
+    //         });
+    //     }
 
-            selectedSym: initialAssessment?.selectedSym || [],
 
-            createdBy: req.user?._id
-        });
+    //     const assessment = await InitialAssesmentModel.create({
+    //         patientId,
 
-        const updated = await PatientModel.findByIdAndUpdate(patientId, {
-            $set: {
-                initialAssementId: assessment._id,
-                status: "Assessment Done"
-            }
-        })
+    //         vitals: {
+    //             bp: initialAssessment?.vitals?.bp || "",
+    //             heartRate: initialAssessment?.vitals?.heartRate || "",
+    //             temperature: initialAssessment?.vitals?.temperature || "",
+    //             respRate: initialAssessment?.vitals?.respRate || "",
+    //             spo2: initialAssessment?.vitals?.spo2 || "",
+    //             weight: initialAssessment?.vitals?.weight || "",
+    //             height: initialAssessment?.vitals?.height || "",
+    //             bloodgroup: initialAssessment?.vitals?.bloodgroup || ""
 
-        if (updated) {
-            return res.status(200).json({
-                success: true,
-                message: "Initial assessment saved successfully",
-                data: assessment
-            });
-        }
+    //         },
 
-        return res.status(201).json({
-            success: true,
-            message: "Initial assessment saved successfully But Not Attach To Patient",
-            data: assessment
-        });
-    } catch (error) {
-        console.error("Save Assessment Error:", error.message);
-        next(error)
-    }
+    //         complaint: initialAssessment?.complaint || "",
+    //         medicalHistory: initialAssessment?.medicalHistory || "",
+    //         physicalExam: initialAssessment?.physicalExam || "",
+    //         notes: initialAssessment?.notes || "",
+
+    //         selectedSym: initialAssessment?.selectedSym || [],
+
+    //         createdBy: req.user?._id
+    //     });
+
+    //     const updated = await PatientModel.findByIdAndUpdate(patientId, {
+    //         $set: {
+    //             initialAssementId: assessment._id,
+    //             status: "Assessment Done",
+    //             pastDocuments: finalData
+    //         }
+    //     })
+
+    //     setImmediate(async () => {
+    //         try {
+    //             const summary = await getPatientSummary(files)
+    //             await PatientModel.findByIdAndUpdate(newPatient?._id, {
+    //                 pastDocumentSummary: summary,
+    //             })
+    //         } catch (error) {
+    //             console.error("Summary failed:", error.message);
+    //             await PatientModel.findByIdAndUpdate(newPatient._id, {
+    //                 summaryStatus: "failed"
+    //             });
+    //         }
+    //     })
+
+    //     if (updated) {
+    //         return res.status(200).json({
+    //             success: true,
+    //             message: "Initial assessment saved successfully",
+    //             data: assessment
+    //         });
+    //     }
+
+    //     return res.status(201).json({
+    //         success: true,
+    //         message: "Initial assessment saved successfully But Not Attach To Patient",
+    //         data: assessment
+    //     });
+    // } catch (error) {
+    //     console.error("Save Assessment Error:", error.message);
+    //     next(error)
+    // }
 };
 
 export const getWitNoAssessmentPatient = async (req, res, next) => {
@@ -418,10 +463,6 @@ export const editProfile = async (req, res, next) => {
         next(error);
     }
 }
-
-export const registerPatient = async (req, res, next) => {
-    // This route is currently disabled/commented out — uses tenant models now via commonServices
-};
 
 export const dailyActivity = async (req, res, next) => {
     try {

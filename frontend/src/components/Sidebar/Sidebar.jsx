@@ -2,9 +2,9 @@ import React, { useState } from 'react';
 import "./Sidebar.css"
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { 
-  faDashboard, faUserMd, faUserInjured, faUser, faBuilding, 
-  faUsers, faClipboard, faHistory, faCog, faDatabase, faShieldAlt, faUserPlus, faFileAlt 
+import {
+    faDashboard, faUserMd, faUserInjured, faUser, faBuilding,
+    faUsers, faClipboard, faHistory, faCog, faDatabase, faShieldAlt, faUserPlus, faFileAlt
 } from '@fortawesome/free-solid-svg-icons';
 import { faBell } from '@fortawesome/free-regular-svg-icons';
 import { LogOut, Menu, X } from 'lucide-react';
@@ -12,8 +12,8 @@ import Header from './Header';
 
 const Sidebar = () => {
     const navigate = useNavigate();
-    const role = localStorage.getItem("role"); 
-    
+    const role = localStorage.getItem("role");
+
     let profile = {};
     try {
         const storedProfile = localStorage.getItem("profile");
@@ -23,7 +23,7 @@ const Sidebar = () => {
     } catch (e) {
         console.error("Profile parse error:", e);
     }
-    
+
     const [headline, setHeadline] = useState("Dashboard");
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
@@ -43,7 +43,7 @@ const Sidebar = () => {
             items: [
                 { to: "/super-admin/dashboard", icon: faDashboard, label: "Dashboard" },
                 { to: "/super-admin/super-admin-hospitals", icon: faBuilding, label: "Hospitals" },
-                { to: "/super-admin/prescription-template", icon: faFileAlt, label: "Rx Template" },
+                { to: "/super-admin/patientRecord", icon: faFileAlt, label: "Patient Record" },
                 { to: "/super-admin/user-management", icon: faUsers, label: "User Management" },
                 { to: "/super-admin/system-logs", icon: faDatabase, label: "System Logs" },
                 // { to: "/super-admin/settings", icon: faCog, label: "Global Configs" },
@@ -54,7 +54,7 @@ const Sidebar = () => {
             items: [
                 { to: "/admin/dashboard", icon: faDashboard, label: "Dashboard" },
                 { to: "/admin/hospitals", icon: faBuilding, label: "Hospitals" },
-                { to: "/admin/prescription-template", icon: faFileAlt, label: "Rx Template" },
+                { to: "/admin/patientRecord", icon: faFileAlt, label: "Patient Record" },
                 { to: "/admin/user-management", icon: faUserMd, label: "User Management" },
                 // { to: "/admin/staff", icon: faUsers, label: "Support Staff" },
                 { to: "/admin/system-logs", icon: faHistory, label: "System Logs" },
@@ -97,9 +97,9 @@ const Sidebar = () => {
 
     return (
         <div className="unified-app-shell">
-             {/* Mobile Overlay */}
-             <div className={`mobile-overlay ${isSidebarOpen ? 'active' : ''}`} onClick={closeSidebar}></div>
-            
+            {/* Mobile Overlay */}
+            <div className={`mobile-overlay ${isSidebarOpen ? 'active' : ''}`} onClick={closeSidebar}></div>
+
             <aside className={`global-sidebar ${isSidebarOpen ? 'mobile-open' : ''}`}>
                 <header className="sidebar-brand" onClick={() => { navigate(currentNav.base, { replace: true }); closeSidebar(); }}>
                     <div className="brand-icon">EMR</div>
@@ -108,9 +108,9 @@ const Sidebar = () => {
 
                 <nav className="sidebar-nav">
                     {currentNav.items.map((item, id) => (
-                        <NavLink 
-                            key={id} 
-                            to={item.to} 
+                        <NavLink
+                            key={id}
+                            to={item.to}
                             className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
                             onClick={() => { setHeadline(item.label); closeSidebar(); }}
                         >
@@ -118,7 +118,7 @@ const Sidebar = () => {
                             <span className="link-text">{item.label}</span>
                         </NavLink>
                     ))}
-                    
+
                     <div className="logout-btn-container">
                         <button className="logout-full-btn" onClick={handleLogout}>
                             <LogOut size={18} />

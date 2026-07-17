@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import "./Initial_Assessment.css";
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faEye, faFile, faPlus, faSearch, faClose, faUpload } from '@fortawesome/free-solid-svg-icons';
+import { faEye, faFile, faPlus, faSearch, faClose, faUpload, faCloudUploadAlt } from '@fortawesome/free-solid-svg-icons';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useApi } from '../../../api/useApi';
 import { personalAssistantApi } from '../../../api/apiService';
@@ -18,11 +18,12 @@ const Initialassessment = () => {
   const [showForm, setShowForm] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedFiles, setSelectedFiles] = useState([]);
-  const [mergeWithExistingPatient, setMergeWithExistingPatient] = useState(false);
   const [uploadError, setUploadError] = useState("");
   const [uploadSuccess, setUploadSuccess] = useState("");
   const [uploadingFiles, setUploadingFiles] = useState(false);
-  const fileInputRef = useRef(null);
+  const FileinputRef = useRef(null);
+  const [files, setFiles] = useState([])
+  const [categoryName, setCategoryName] = useState(null)
   const MAX_UPLOAD_SIZE_MB = 5;
   const MAX_UPLOAD_SIZE_BYTES = MAX_UPLOAD_SIZE_MB * 1024 * 1024;
   // const navigate = useNavigate()
@@ -41,7 +42,8 @@ const Initialassessment = () => {
     complaint: "",
     medicalHistory: "",
     // physicalExam: "",
-    notes: ""
+    notes: "",
+    mergeWithExistingPatient: false
   });
 
   const location = useLocation();
@@ -123,11 +125,50 @@ const Initialassessment = () => {
     setCurrentPage(newPage);
   }
 
+
+  const openFileDialog = (type = null) => {
+    if (type && type === "addhar") {
+      AadharFileInputRef.current.click();
+    }
+    else {
+      FileinputRef.current.click();
+    }
+
+  }
   const handleSaveIntialAssement = async (patientId, data) => {
+    // e.preventDefault();
     try {
 
 
-      const res = await saveIntialAssessment(patientId, data, { hospitalId: selectedHospital })
+
+      const formdata = new FormData();
+
+      /* ================= FILES ================= */
+      files.forEach((doc, index) => {
+        formdata.append(`categories[${index}]`, doc.category);
+        formdata.append(`fileCount[${index}]`, files.length);
+
+        if (doc.files && Array.isArray(doc.files)) {
+          doc.files.forEach((file) => {
+            formdata.append("files", file);
+          });
+        }
+      });
+      Object.keys(data).forEach((key) => {
+        let value = data[key];
+
+        if (
+          typeof value === "object" &&
+          value !== null &&
+          !(value instanceof File)
+        ) {
+          value = JSON.stringify(value);
+        }
+
+        formdata.append(key, value ?? "");
+      });
+
+      const res = await saveIntialAssessment(patientId, formdata, { hospitalId: selectedHospital })
       handleLoadPatient()
       toast.success(res.message)
       setSelectedPatient(null)
@@ -150,9 +191,8 @@ const Initialassessment = () => {
     setSelectedFiles([]);
     setUploadError("");
     setUploadSuccess("");
-    setMergeWithExistingPatient(false);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
+    if (FileinputRef.current) {
+      FileinputRef.current.value = "";
     }
   };
 
@@ -202,13 +242,18 @@ const Initialassessment = () => {
       setUploadingFiles(true);
       setUploadError("");
       setUploadSuccess("");
-
       const formData = new FormData();
-      selectedFiles.forEach((file) => formData.append("documents", file));
-      formData.append("patientId", selectedPatient._id);
-      formData.append("categories", JSON.stringify(["Past Documents"]));
-      formData.append("fileCount", JSON.stringify([selectedFiles.length]));
-      formData.append("mergeWithExistingPatient", String(mergeWithExistingPatient));
+      formData.append("patientId", selectedPatient._id)
+      files.forEach((doc, index) => {
+        formData.append(`categories[${index}]`, doc.category);
+        formData.append(`fileCount[${index}]`, files.length);
+
+        if (doc.files && Array.isArray(doc.files)) {
+          doc.files.forEach((file) => {
+            formData.append("files", file);
+          });
+        }
+      });
 
       const res = await uploadPatientDocuments(selectedPatient._id, formData, { hospitalId: selectedHospital });
       toast.success(res?.message || "Past documents uploaded successfully.");
@@ -313,7 +358,7 @@ const Initialassessment = () => {
                           const el = document.getElementById(`assessmentForm-${item?._id}`);
                           el?.scrollIntoView({ behavior: "smooth" })
                         }, 100);
-                        <a href={`assessmentForm-${selectedPatient._id}`}></a>
+                        <a href={`assessmentForm-${selectedPatient?._id}`}></a>
                       }}
 
                       className="action-btn">
@@ -341,8 +386,7 @@ const Initialassessment = () => {
       />
 
       {/* Assessment Form (Conditionally rendered based on state) */}
-      {console.log("assessmentData", assessmentData)
-      }
+
       {showForm && selectedPatient && (
         <div
           className="assessment-form"
@@ -352,62 +396,16 @@ const Initialassessment = () => {
           <div className="modal-header">
             <h3 style={{ marginBottom: "20px" }}>Initial Assessment Form</h3>
 
-            <div className="upload-controls">
-              <label className="upload-btn">
-                <FontAwesomeIcon icon={faUpload} />
-                <span>{uploadingFiles ? "Uploading..." : "Upload Past Docs"}</span>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  multiple
-                  onChange={handleFileChange}
-                  accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.txt"
-                />
-              </label>
-
-              <label className="checkbox-label">
-                <input
-                  type="checkbox"
-                  checked={mergeWithExistingPatient}
-                  onChange={(e) => setMergeWithExistingPatient(e.target.checked)}
-                />
-                Merge with existing patient
-              </label>
-
-              <button
-                type="button"
-                className="btn btn-outline"
-                onClick={handleUploadPastDocuments}
-                disabled={uploadLoading || !selectedFiles.length}
-              >
-                {uploadLoading ? "Uploading..." : "Save Docs"}
-              </button>
-
-              <button
-                className="close-modal"
-                onClick={() => {
-                  resetUploadState();
-                  setShowForm(false)
-                  setSelectedPatient(null)
-                }}
-              >
-                <FontAwesomeIcon icon={faClose} />
-              </button>
-            </div>
-
-            {uploadError && (
-              <div className="upload-status error">{uploadError}</div>
-            )}
-
-            {!uploadError && uploadSuccess && (
-              <div className="upload-status success">{uploadSuccess}</div>
-            )}
-
-            {!uploadError && selectedFiles.length > 0 && (
-              <div className="selected-files">
-                Selected: {selectedFiles.map((file) => file.name).join(", ")}
-              </div>
-            )}
+            <button
+              className="close-modal"
+              onClick={() => {
+                resetUploadState();
+                setShowForm(false)
+                setSelectedPatient(null)
+              }}
+            >
+              <FontAwesomeIcon icon={faClose} />
+            </button>
 
           </div>
 
@@ -441,7 +439,7 @@ const Initialassessment = () => {
                 className="vital-input"
                 name="bp"
                 placeholder="120/80"
-                value={assessmentData.vitals.bp}
+                value={assessmentData?.vitals?.bp}
                 onChange={handleVitalsChange}
               />
             </div>
@@ -453,7 +451,7 @@ const Initialassessment = () => {
                 className="vital-input"
                 name="heartRate"
                 placeholder="72 bpm"
-                value={assessmentData.vitals.heartRate}
+                value={assessmentData.vitals?.heartRate}
                 onChange={handleVitalsChange}
               />
             </div>
@@ -465,7 +463,7 @@ const Initialassessment = () => {
                 className="vital-input"
                 name="temperature"
                 placeholder="98.6°F"
-                value={assessmentData.vitals.temperature}
+                value={assessmentData.vitals?.temperature}
                 onChange={handleVitalsChange}
               />
             </div>
@@ -477,7 +475,7 @@ const Initialassessment = () => {
                 className="vital-input"
                 name="respRate"
                 placeholder="16/min"
-                value={assessmentData.vitals.respRate}
+                value={assessmentData.vitals?.respRate}
                 onChange={handleVitalsChange}
               />
             </div>
@@ -489,7 +487,7 @@ const Initialassessment = () => {
                 className="vital-input"
                 name="spo2"
                 placeholder="98%"
-                value={assessmentData.vitals.spo2}
+                value={assessmentData.vitals?.spo2}
                 onChange={handleVitalsChange}
               />
             </div>
@@ -501,7 +499,7 @@ const Initialassessment = () => {
                 className="vital-input"
                 name="weight"
                 placeholder="75 kg"
-                value={assessmentData.vitals.weight}
+                value={assessmentData.vitals?.weight}
                 onChange={handleVitalsChange}
               />
             </div>
@@ -513,7 +511,7 @@ const Initialassessment = () => {
                 className="vital-input"
                 name="height"
                 placeholder="175 cm"
-                value={assessmentData.vitals.height}
+                value={assessmentData.vitals?.height}
                 onChange={handleVitalsChange}
               />
             </div>
@@ -569,6 +567,113 @@ const Initialassessment = () => {
               value={assessmentData.notes}
               onChange={handleTextChange}
             />
+          </div>
+          <div className="file-upload-section">
+            <div className='file-upload-section-heading'>
+              <h3 style={{ marginBottom: '15px' }}>Upload Previous Medical Records</h3>
+              <div>
+                <div className='checkbox-div'>
+
+                  <label className="checkbox-label">
+                    <input
+                      type="checkbox"
+                      checked={assessmentData.mergeWithExistingPatient}
+                      onChange={(e) => setAssessmentData(e.target.checked)}
+                    />
+                    <span>Merge with existing patient</span>
+                  </label>
+                </div>
+
+                <select
+                  value={categoryName}
+                  onChange={(e) => setCategoryName(e.target.value)}
+                  style={{ width: "150px", height: "30px", color: "black", borderRadius: "10px", padding: "5px", border: "0.3px solid lightgray", }} name="" id="category">
+
+                  <option value="">Select Category</option>
+                  <option value="Prescription">Prescription</option>
+                  <option value="Blood test">Blood test related</option>
+                  <option value="Xray">Xray</option>
+                  <option value="MRI & CT Scan">MRI & CT Scan</option>
+                  <option value="Other">Other</option>
+                </select>
+                {!categoryName && (
+                  <p style={{
+                    fontSize: '12px',
+                    color: 'orange',
+                    boxShadow: "1px"
+
+                  }}>Pleae Select Cateogry First</p>
+                )}
+              </div>
+
+            </div>
+
+
+
+            <div onClick={openFileDialog} className="file-upload-box" id="fileUploadBox">
+
+              <i className="fas fa-cloud-upload-alt"><FontAwesomeIcon icon={faCloudUploadAlt} /></i>
+
+              <p>Click to upload or drag and drop</p>
+              <span>Supports PDF, JPG, PNG (Max 10MB each)</span>
+            </div>
+            <input type="file"
+              ref={FileinputRef}
+              multiple
+              accept='.pdf,.jpg,.jpeg,.png'
+              style={{ display: "none" }}
+              onChange={(e) => {
+                const files = Array.from(e.target.files);
+                setFiles((prev) => [
+                  ...prev,
+                  { category: categoryName, files },
+                ]);
+
+                setCategoryName("")
+              }}
+            />
+            <div className="uploaded-files">
+              {files.length > 0 && (
+                <div className="uploaded-docs">
+                  <h4>Uploaded Documents:</h4>
+                  <br />
+
+                  {files.map((obj, index) => (
+                    <div key={index}>
+                      <h5>{obj?.category}</h5>
+
+                      {obj?.files?.map((file, i) => (
+                        <div
+                          key={i}
+                          style={{ display: "flex", alignItems: "center", justifyContent: 'center' }}
+                        >
+                          <p>✓ {file.name || file} (Processing)</p>
+
+                          <i
+                            className="ri-close-fill"
+                            style={{ cursor: "pointer", color: "red", fontSize: "20px", marginLeft: 8 }}
+                            onClick={() => {
+                              setFiles(prev =>
+                                prev.map((item, idx) => {
+                                  if (idx !== index) return item;
+
+                                  return {
+                                    ...item,
+                                    files: item.files.filter((_, fileIndex) => fileIndex !== i)
+                                  };
+                                })
+                              );
+                            }}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  ))}
+
+
+                </div>
+              )}
+            </div>
           </div>
           {/* <div className="form-group">
             <label>Relevant Medical History</label>

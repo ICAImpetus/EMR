@@ -51,7 +51,8 @@ function App() {
     <>
       <Route path="hospital-branches/:hospitalId" element={<Branches />} />
       <Route path="branch-detail/:branchId" element={<BranchDetail />} />
-      <Route path="prescription-template" element={<TemplateManager />} />
+      {/* <Route path="prescription-template" element={<TemplateManager />} /> */}
+      <Route path="patientRecord" element={<PatientRecords />} />
       <Route path="user-management" element={<Users />} />
       <Route path="system-logs" element={<SystemLogs />} />
     </>
