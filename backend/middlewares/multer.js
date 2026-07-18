@@ -2,14 +2,24 @@ import multer from "multer";
 import { CloudinaryStorage } from "multer-storage-cloudinary";
 import { v2 as cloudinary } from "cloudinary";
 
-// Configure Cloudinary
+// 1. Double check that these environment variables are spelled exactly right in your .env file
 cloudinary.config({
     cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
     api_key: process.env.CLOUDINARY_API_KEY,
     api_secret: process.env.CLOUDINARY_API_SECRET,
 });
 
-// Allowed MIME types
+
+// 2. Clear out the async params callback to prevent library promise lockups
+const storage = new CloudinaryStorage({
+    cloudinary: cloudinary,
+    params: {
+        folder: "uploads",
+        resource_type: "auto", // Automatically detects images or PDFs
+        // Let Cloudinary handle the unique name generation naturally to avoid stalls
+    },
+});
+
 const ALLOWED_MIMES = [
     "image/jpeg",
     "image/png",
@@ -18,36 +28,17 @@ const ALLOWED_MIMES = [
     "application/pdf",
 ];
 
-// Cloudinary storage
-const storage = new CloudinaryStorage({
-    cloudinary,
-    params: async (req, file) => {
-        const cleanName = file.originalname.replace(/\s+/g, "_");
-        const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
-
-        return {
-            folder: "uploads",
-            public_id: `${uniqueSuffix}_${cleanName.replace(/\.[^/.]+$/, "")}`,
-            resource_type: "auto", // Supports images + PDFs
-        };
-    },
-});
-
-// File filter
 const fileFilter = (req, file, cb) => {
+    console.log("--- 🔍 Multer fileFilter Triggered ---");
     if (ALLOWED_MIMES.includes(file.mimetype)) {
+        console.log("✅ File type allowed. Passing to Cloudinary...");
         cb(null, true);
     } else {
-        cb(
-            new Error(
-                `File type ${file.mimetype} is not allowed. Allowed: ${ALLOWED_MIMES.join(", ")}`
-            ),
-            false
-        );
+        console.log("❌ File type rejected.");
+        cb(new Error(`File type ${file.mimetype} is not allowed.`), false);
     }
 };
 
-// Multer instance
 const upload = multer({
     storage,
     limits: {

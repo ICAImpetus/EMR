@@ -273,9 +273,9 @@ const DashboardComponent = () => {
     try {
       if (!selectedHospital) return
       const res = await loadpatient({ hospitalId: selectedHospital })
-      console.log(res)
+      console.log("***********", res)
 
-      setPatients(res?.data?.todayPatient)
+      setPatients(res?.data)
       setMetrices(res?.metrices)
     } catch (error) {
       console.log(error);
@@ -1161,7 +1161,7 @@ const DashboardComponent = () => {
                                       className="patient-history-document-card"
                                     >
                                       <img
-                                        src={`${import.meta.env.VITE_BACKEND_URL}/${file?.path}`}
+                                        src={`${file?.path}`}
                                         alt={`${fileIndex + 1}`}
 
                                       />
@@ -1869,7 +1869,7 @@ const DashboardComponent = () => {
 
                     <div className="image-viewer-image-div">
                       <img
-                        src={`${import.meta.env.VITE_BACKEND_URL}/${isImageOpen?.path}`}
+                        src={`${isImageOpen?.path}`}
                         alt="document"
                       />
                     </div>

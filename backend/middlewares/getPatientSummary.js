@@ -2,40 +2,49 @@ import fs from "fs";
 import FormData from "form-data";
 import axios from "axios";
 
+
 export const getPatientSummary = async (files = []) => {
-    // console.log("getPatientSummary called");
     console.log("Total files received:", files.length);
 
     if (!files.length) {
-        console.warn(" No files provided for summary");
+        console.warn("No files provided for summary");
         return null;
     }
 
     const formData = new FormData();
 
-    files.forEach((file, index) => {
-        // console.log(`📎 Attaching file [${index}]`, {
-        //     name: file.originalname,
-        //     path: file.path,
-        //     type: file.mimetype,
-        //     size: file.size
-        // });
+    for (const [index, file] of files.entries()) {
+        console.log(`📎 Processing file [${index}]`, {
+            name: file.originalname,
+            path: file.path,
+            type: file.mimetype,
+            size: file.size,
+        });
 
-        if (!fs.existsSync(file.path)) {
-            throw new Error("File missing on disk: " + file.path);
+        try {
+            // Download file from Cloudinary
+            const response = await axios.get(file.path, {
+                responseType: "stream",
+            });
+
+            formData.append(
+                "files",
+                response.data,
+                {
+                    filename: file.originalname,
+                    contentType: file.mimetype,
+                }
+            );
+
+        } catch (error) {
+            console.error(`Failed to download ${file.originalname}:`, error.message);
+            throw new Error(`Unable to download file from Cloudinary: ${file.originalname}`);
         }
-
-        //SAME FIELD NAME "files" EVERY TIME
-        formData.append(
-            "files",
-            fs.createReadStream(file.path),
-            file.originalname
-        );
-    });
+    }
 
     console.log("Sending request to Disease RAG API...");
 
-    return await callSummaryApi(formData)
+    return await callSummaryApi(formData);
 };
 
 function wait(ms) {

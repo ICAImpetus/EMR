@@ -135,27 +135,30 @@ const Initialassessment = () => {
     }
 
   }
-  const handleSaveIntialAssement = async (patientId, data) => {
-    // e.preventDefault();
+  const handleSaveIntialAssement = async (patientId) => {
     try {
-
-
-
       const formdata = new FormData();
 
-      /* ================= FILES ================= */
+      /* ================= 1. APPEND PATIENT ID ================= */
+      formdata.append("patientId", patientId);
+
+      /* ================= 2. APPEND FILES & CATEGORIES ================= */
       files.forEach((doc, index) => {
-        formdata.append(`categories[${index}]`, doc.category);
-        formdata.append(`fileCount[${index}]`, files.length);
+        formdata.append(`categories[${index}]`, doc.category || "Uncategorized");
+
+        // Send the count of files belonging ONLY to this specific category
+        const currentCatFileCount = doc.files && Array.isArray(doc.files) ? doc.files.length : 0;
+        formdata.append(`fileCount[${index}]`, currentCatFileCount);
 
         if (doc.files && Array.isArray(doc.files)) {
           doc.files.forEach((file) => {
-            formdata.append("files", file);
+            const rawFile = file.originFileObj || file.file || file;
+            formdata.append("documents", rawFile);
           });
         }
       });
-      Object.keys(data).forEach((key) => {
-        let value = data[key];
+      Object.keys(assessmentData).forEach((key) => {
+        let value = assessmentData[key];
 
         if (
           typeof value === "object" &&
@@ -168,18 +171,27 @@ const Initialassessment = () => {
         formdata.append(key, value ?? "");
       });
 
-      const res = await saveIntialAssessment(patientId, formdata, { hospitalId: selectedHospital })
-      handleLoadPatient()
-      toast.success(res.message)
-      setSelectedPatient(null)
-      setShowForm(false)
-      console.log(showForm);
-      console.log(selectedPatient);
-      loadpatient()
+      /* ================= 3. APPEND ASSESSMENT FIELDS ================= */
+      // Instead of stringifying the entire object into "data", 
+      // stringify it into "initialAssessment" so your backend can destructure it!
+      // Optional: Log to check your entries before sending
+      console.log("FormData Entries:");
+      for (let pair of formdata.entries()) {
+        console.log(pair[0] + ': ', pair[1]);
+      }
+
+      /* ================= 4. CALL API ================= */
+      const res = await saveIntialAssessment(formdata, { hospitalId: selectedHospital, patientId });
+
+      handleLoadPatient();
+      toast.success(res.message);
+      setSelectedPatient(null);
+      setShowForm(false);
+
     } catch (error) {
       console.log(error);
     }
-  }
+  };
 
   useEffect(() => {
     if (intialError) toast.error(intialError)
@@ -578,7 +590,10 @@ const Initialassessment = () => {
                     <input
                       type="checkbox"
                       checked={assessmentData.mergeWithExistingPatient}
-                      onChange={(e) => setAssessmentData(e.target.checked)}
+                      onChange={(e) => setAssessmentData(prev => ({
+                        ...prev,
+                        mergeWithExistingPatient: e.target.checked
+                      }))}
                     />
                     <span>Merge with existing patient</span>
                   </label>
@@ -753,13 +768,12 @@ const Initialassessment = () => {
                   console.log("call");
                   // form submit / newline prevent
                   handleSaveIntialAssement(
-                    selectedPatient._id,
-                    assessmentData
+                    selectedPatient._id
                   );
                 }
               }}
               onClick={() =>
-                handleSaveIntialAssement(selectedPatient._id, assessmentData)
+                handleSaveIntialAssement(selectedPatient._id)
               }
             >
               {intiLoading ? (

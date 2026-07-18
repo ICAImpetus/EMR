@@ -1,11 +1,11 @@
 // import UserModel from "../models/masterdb/userModel.js";
 // import HospitalModel from "../models/masterdb/hospital.js";
 import bcrypt from "bcryptjs";
-import mongoose from "mongoose";
+import mongoose, { model } from "mongoose";
 import axios from "axios";
 import path from "path";
 import { createAuditLog } from "./auditLogServices.js";
-import { getAssistantModel, getConnection, getDepartmentModel, getDoctorModel, getHospitalModel, getIllnessModel, getLabTestModel, getMasterConnection, getMedicationModel, getPatientModel, getUsertModel, MasterConn } from "../utills/tenantDbManager.js";
+import { getAssistantModel, getConnection, getDepartmentModel, getDoctorModel, getHospitalModel, getIllnessModel, getInitialAssessmentModel, getLabTestModel, getMasterConnection, getMedicationModel, getPatientModel, getPrescriptionModel, getUsertModel, MasterConn } from "../utills/tenantDbManager.js";
 import { getPaginationOptions, formatPaginationResponse } from "../utills/pagination.js";
 import { renderPrescription } from "../utills/templateRenderer.js";
 import { getPatientSummary } from "../middlewares/getPatientSummary.js";
@@ -393,6 +393,7 @@ export const editProfile = async (req, res) => {
 export const todayPatient = async (req, res) => {
     try {
 
+        const { hospitalId } = req.query;
         const doctorId = req.user.id;
         const startOfDay = new Date();
         startOfDay.setHours(0, 0, 0, 0);
@@ -401,7 +402,12 @@ export const todayPatient = async (req, res) => {
         endOfDay.setHours(23, 59, 59, 999);
 
 
-        const { hospitalId } = req.query;
+        const profile = await UserModel.findById(doctorId).select("refId").lean()
+
+        if (!profile && !profile?.refId) {
+            return res.status(404).json({ message: "Profile Not Found" });
+        }
+
         if (!hospitalId) {
             return res.status(400).json({ message: "Hospital ID is required" });
         }
@@ -412,41 +418,48 @@ export const todayPatient = async (req, res) => {
         }
         const conn = await getConnection(hospital?.tenantDbName);
         const PatientModel = getPatientModel(conn);
+        const InitialAssesmentModel = getInitialAssessmentModel(conn)
 
         const { page, limit, skip } = getPaginationOptions(req);
 
         // 1. Fetch patients (No cross-db populate)
+        console.log("profile", profile);
+
         const [patients, todayConsultations, todayPrescription, totalPatient] = await Promise.all([
             PatientModel.find({
-                currentDoctorId: doctorId,
+                currentDoctorId: profile?.refId,
                 initialAssementId: { $ne: null },
                 currentPrescriptionId: { $eq: null },
             })
-                .populate({ path: 'initialAssementId', model: TenantAssessment })
+                .populate({ path: 'initialAssementId', model: InitialAssesmentModel })
                 .sort({ updatedAt: -1 })
                 .skip(skip)
                 .limit(limit)
                 .lean(),
 
             PatientModel.countDocuments({
-                currentDoctorId: doctorId,
+                currentDoctorId: profile?.refId,
                 createdAt: { $gte: startOfDay, $lte: endOfDay }
             }),
             PatientModel.countDocuments({
-                currentDoctorId: doctorId,
+                currentDoctorId: profile?.refId,
                 createdAt: { $gte: startOfDay, $lte: endOfDay },
                 initialAssementId: { $ne: null },
                 currentPrescriptionId: { $ne: null },
             }),
             PatientModel.countDocuments({
-                currentDoctorId: doctorId,
+                currentDoctorId: profile?.refId,
                 initialAssementId: { $ne: null },
                 currentPrescriptionId: { $eq: null },
             }),
         ]);
 
 
-        const paginatedData = formatPaginationResponse(enrichedPatients, totalPatient, page, limit);
+        // console.log("patients", patients);
+
+        const paginatedData = formatPaginationResponse(patients, totalPatient, page, limit);
+
+        console.log(patients, paginatedData);
 
         return res.status(200).json({
             message: 'success',
@@ -455,10 +468,9 @@ export const todayPatient = async (req, res) => {
                 todayConsultations,
                 todayPrescription
             },
-            data: {
-                todayPatient: patients,
-                ...paginatedData
-            }
+
+            ...paginatedData
+
         })
     } catch (error) {
         console.error("Error in todayPatient:", error.message);
@@ -504,13 +516,17 @@ export const getAllPatientRecords = async (req, res) => {
         }
         const conn = await getConnection(hospital?.tenantDbName);
         const PatientModel = getPatientModel(conn);
+        const InitialAssesmentModel = getInitialAssessmentModel(conn)
+        const PrescriptionModel = getPrescriptionModel(conn)
+
+        let query = {}
         // const IntitalAssesmentModel = getIntiti
 
-        const start = new Date();
-        start.setHours(0, 0, 0, 0);
+        const startDate = new Date();
+        startDate.setHours(0, 0, 0, 0);
 
-        const end = new Date();
-        end.setHours(23, 59, 59, 999);
+        const endDate = new Date();
+        endDate.setHours(23, 59, 59, 999);
 
         if (startDate && endDate) {
             const start = new Date(startDate);
@@ -532,14 +548,9 @@ export const getAllPatientRecords = async (req, res) => {
         const { page, limit, skip } = getPaginationOptions(req);
 
         const [patients, total] = await Promise.all([
-            PatientModel.find(query).populate("initialAssementId currentPrescriptionId")
-                // .populate({
-                //     path: "treatmentHistory",
-                //     populate: [
-                //         { path: "prescriptionId", model: TenantPrescription },
-                //         { path: "initialAssementId", model: TenantAssessment }
-                //     ]
-                // })
+            PatientModel.find(query)
+                .populate({ path: "currentPrescriptionId", model: PrescriptionModel })
+                .populate({ path: "initialAssementId", model: InitialAssesmentModel })
                 .sort({ updatedAt: -1 })
                 .skip(skip)
                 .limit(limit)
@@ -563,6 +574,58 @@ export const getAllPatientRecords = async (req, res) => {
     }
 };
 
+
+export const getPatientHistory = async (req, res) => {
+    try {
+
+        const { hospitalId, patientId } = req.query;
+        if (!patientId) {
+            return res.status(400).json({ message: "Patient ID is required" });
+        }
+        if (!hospitalId) {
+            return res.status(400).json({ message: "Hospital ID is required" });
+        }
+        const hospital = await HospitalModel.findById(hospitalId);
+
+        if (!hospital) {
+            return res.status(404).json({ message: "Hospital not found" });
+        }
+        const conn = await getConnection(hospital?.tenantDbName);
+        const PatientModel = getPatientModel(conn);
+        const InitialAssesmentModel = getAssistantModel(conn)
+        const PrescriptionModel = getPrescriptionModel(conn)
+        const DoctorModel = getDoctorModel(conn)
+
+
+        // const { Prescription: TenantPrescription, InitialAssessment: TenantAssessment, Patient: TenantPatient } = req.tenantModels;
+
+        const [patient] = await Promise.all([
+            PatientModel.findById(patientId)
+                .select("treatmentHistory")
+                .populate({
+                    path: "treatmentHistory",
+                    populate: [
+                        { path: "initialAssementId", model: InitialAssesmentModel },
+                        { path: "doctorId", model: DoctorModel },
+                        { path: "prescriptionId", model: PrescriptionModel },
+                    ]
+                })
+                .sort({ updatedAt: -1 })
+                .lean(),
+        ]);
+
+
+
+        return res.status(200).json({
+            message: "success",
+            data: patient
+        });
+
+    } catch (error) {
+        console.error("Error in getAllPatientRecords:", error.message);
+        res.status(500).json({ message: "Error fetching patients" });
+    }
+};
 export const savePrescribtion = async (req, res) => {
     try {
         let {
@@ -583,22 +646,41 @@ export const savePrescribtion = async (req, res) => {
             });
         }
 
+        const [hospital, profile] = await Promise.all([
+            HospitalModel.findById(hospitalId).select("tenantDbName").lean(),
+            UserModel.findById(req.user.id).select("refId").lean()
+        ])
+        if (!profile && !profile?.refId) {
+            return res.status(404).json({ message: "Profile not found" });
+        }
+
+        if (!hospital) {
+            return res.status(404).json({ message: "Hospital not found" });
+        }
         if (typeof labTest === "string") {
             try { labTest = JSON.parse(labTest); } catch { labTest = []; }
         }
 
-        const doctorId = req.user.id;
+        const doctorId = profile?.refId;
+        const conn = await getConnection(hospital?.tenantDbName)
+
+        const DoctorModel = getDoctorModel(conn)
+        const PatientModel = getPatientModel(conn)
+        const PrescriptionModel = getPrescriptionModel(conn)
+
+
+
+
 
         const prescriptionImage = req.file?.path
-            ? req.file.path.replace(/\\/g, "/")
+            ? req.file?.path
             : null;
 
-        if (!req.tenantModels) {
-            return res.status(400).json({ message: "Hospital context required" });
+        const doctor = await DoctorModel.findById(doctorId).select("appointmentFees").lean();
+        if (!doctor) {
+            return res.status(404).json({ message: "Doctor not found" });
         }
-        const { DoctorProfile, Prescription: TenantPrescription, Patient: TenantPatient } = req.tenantModels;
-        const profile = await DoctorProfile.findOne({ userId: doctorId });
-        const doctorFee = profile?.appointmentFees || 0;
+
 
         const payload = {
             patientId,
@@ -610,19 +692,19 @@ export const savePrescribtion = async (req, res) => {
             illness,
             symptoms,
             labTest,
-            prescriptionfees: doctorFee,
+            prescriptionfees: doctor?.appointmentFees,
             prescriptionImage,
         };
 
-        const prescription = await TenantPrescription.create(payload);
+        const prescription = await PrescriptionModel.create(payload);
 
-        const patient = await TenantPatient.findById(patientId);
+        const patient = await PatientModel.findById(patientId);
         if (!patient) return res.status(404).json({
             success: false,
             message: "Patient not found",
         });
 
-        const updatedPatient = await TenantPatient.findByIdAndUpdate(
+        const updatedPatient = await PatientModel.findByIdAndUpdate(
             patientId,
             {
                 currentDoctorId: doctorId,
@@ -655,7 +737,7 @@ export const savePrescribtion = async (req, res) => {
             {
                 $inc: {
                     totalPrescribtion: 1,
-                    totalRevenue: Number(doctorFee),
+                    totalRevenue: Number(doctor?.appointmentFees),
                 },
             },
             { new: true }

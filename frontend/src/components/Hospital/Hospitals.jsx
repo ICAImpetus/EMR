@@ -35,6 +35,8 @@ export default function AllHospitals() {
 
   const { hospitals, selectedHospital, setSelectedHospital, loading, refetchHospital, isSuperAdmin, isAdmin } = HospitalContextHook()
 
+  console.log("hospitals", hospitals);
+
   const handlePageChange = (newPage) => {
     setCurrentPage(newPage);
   };

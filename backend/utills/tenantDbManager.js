@@ -16,6 +16,7 @@ import { doctorSchema } from "../models/normaldb/doctor.js";
 import { assistantSchema } from "../models/normaldb/assistantSchema.js";
 import { illnessSchema } from "../models/masterdb/illnessModel.js";
 import { medicationSchema } from "../models/masterdb/medicationModel.js";
+import { prescribtionShehma } from "../models/normaldb/prescribtionModel.js";
 
 
 
@@ -169,7 +170,7 @@ export const getPrescriptionModel = (conn) => {
         throw new Error("DB Connection not found");
     }
 
-    return conn.models.prescription || conn.model("prescription", prescriptionSchema);
+    return conn.models.prescription || conn.model("prescription", prescribtionShehma);
 };
 
 export const getInitialAssessmentModel = (conn) => {

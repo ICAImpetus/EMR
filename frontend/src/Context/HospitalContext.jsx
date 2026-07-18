@@ -22,7 +22,7 @@ export const GlobalHospitalContextProvider = ({ children }) => {
     const isDoctor = role === "doctor";
     const isExecutive = role === "executive";
     const isAdmin = ["superadmin", "admin"].includes(role);
-    console.log("isNonAdmin", role);
+    console.log("isAdmin", isAdmin);
 
     const isNonAdmin = [
         "doctor",
@@ -81,12 +81,6 @@ export const GlobalHospitalContextProvider = ({ children }) => {
         }
     }, [currentUser, isNonAdmin, selectedHospital]);
 
-    useEffect(() => {
-        console.log("selectedHospital updated:", selectedHospital);
-    }, [selectedHospital]);
-    /**
-     * Set branch for doctor
-     */
     useEffect(() => {
         if (isDoctor && currentUser?.refId?.branch && !selectedBranch) {
             setSelectedBranch(currentUser.refId.branch);

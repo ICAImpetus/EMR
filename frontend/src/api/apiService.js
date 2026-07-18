@@ -31,7 +31,7 @@ export const personalAssistantApi = {
       }
     }),
 
-  saveInitialAssessments: (patientId, data, params) => API.post(`/assitant/intital-assement`, { patientId: patientId, initialAssessment: data }, { params }),
+  saveInitialAssessments: (data, params) => API.post(`/assitant/intital-assement`, data, { params }),
 
 };
 
@@ -44,6 +44,7 @@ export const doctorApi = {
       ...params
     }
   }),
+  getPatientHistory: (params) => API.get("/doctor/patient-history", { params }),
   getAllIllnessAndPharmacydata: async () => API.get('/doctor/all-illness-pharma'),
   savePrescribtion: async (data) => API.post('/doctor/save-prescribtion', data),
   callNextPatient: () => API.post("/doctor/call-next-patient"),

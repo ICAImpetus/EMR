@@ -14,123 +14,136 @@ const HospitalModel = getHospitalModel()
 export const saveInitialAssessment = async (req, res, next) => {
     console.log("req.query ", req.query);
     console.log("req.logs ", req.body);
-    console.log("req.files ", req.files);
-
-    // try {
-    //     const { patientId, initialAssessment } = req.body;
-    //     const { hospitalId } = req.query;
+    const files = req.files || [];
+    console.log("files", files);
 
 
-    //     if (!hospitalId) {
-    //         return res.status(400).json({ message: "Hospital ID is required" });
-    //     }
-    //     const hospital = await HospitalModel.findById(hospitalId);
-
-    //     if (!hospital) {
-    //         return res.status(404).json({ message: "Hospital not found" });
-    //     }
-    //     const conn = await getConnection(hospital?.tenantDbName);
-
-    //     const PatientModel = getPatientModel(conn)
-    //     const InitialAssesmentModel = getInitialAssessmentModel(conn)
+    try {
+        const initialAssessment = req.body || {};
+        const vitals = JSON.parse(initialAssessment?.vitals)
+        const categories = req.body.categories || [];
+        const mergeWithExistingPatient = Boolean(req.body?.mergeWithExistingPatient) || false
+        const counts = req.body.fileCount || [];
+        const { hospitalId, patientId } = req.query;
 
 
-    //     if (!patientId || !initialAssessment) {
-    //         return res.status(400).json({
-    //             success: false,
-    //             message: "patientId and initialAssessment are required"
-    //         });
-    //     }
+        if (!hospitalId) {
+            return res.status(400).json({ message: "Hospital ID is required" });
+        }
+        const hospital = await HospitalModel.findById(hospitalId);
 
-    //     const files = req.files?.documents || [];
-    //     let finalData = [];
-    //     let index = 0;
+        if (!hospital) {
+            return res.status(404).json({ message: "Hospital not found" });
+        }
+        const conn = await getConnection(hospital?.tenantDbName);
 
-    //     for (let i = 0; i < categories.length; i++) {
-    //         const category = categories[i];
-    //         const count = parseInt(counts[i] || 0);
-
-    //         let catFiles = [];
-    //         for (let j = 0; j < count; j++) {
-    //             if (files[index]) {
-    //                 catFiles.push({
-    //                     path: files[index].path.replace(/\\/g, "/")
-    //                 });
-    //                 index++;
-    //             }
-    //         }
-
-    //         finalData.push({
-    //             category,
-    //             files: catFiles
-    //         });
-    //     }
+        const PatientModel = getPatientModel(conn)
+        const InitialAssesmentModel = getInitialAssessmentModel(conn)
 
 
-    //     const assessment = await InitialAssesmentModel.create({
-    //         patientId,
 
-    //         vitals: {
-    //             bp: initialAssessment?.vitals?.bp || "",
-    //             heartRate: initialAssessment?.vitals?.heartRate || "",
-    //             temperature: initialAssessment?.vitals?.temperature || "",
-    //             respRate: initialAssessment?.vitals?.respRate || "",
-    //             spo2: initialAssessment?.vitals?.spo2 || "",
-    //             weight: initialAssessment?.vitals?.weight || "",
-    //             height: initialAssessment?.vitals?.height || "",
-    //             bloodgroup: initialAssessment?.vitals?.bloodgroup || ""
+        if (!patientId || !initialAssessment) {
+            return res.status(400).json({
+                success: false,
+                message: "patientId and initialAssessment are required"
+            });
+        }
 
-    //         },
+        const files = req.files || [];
+        let finalData = [];
+        let index = 0;
 
-    //         complaint: initialAssessment?.complaint || "",
-    //         medicalHistory: initialAssessment?.medicalHistory || "",
-    //         physicalExam: initialAssessment?.physicalExam || "",
-    //         notes: initialAssessment?.notes || "",
+        for (let i = 0; i < categories.length; i++) {
+            const category = categories[i];
+            const count = parseInt(counts[i] || 0);
 
-    //         selectedSym: initialAssessment?.selectedSym || [],
+            let catFiles = [];
+            for (let j = 0; j < count; j++) {
+                if (files[index]) {
+                    catFiles.push({
+                        path: files[index].path.replace(/\\/g, "/")
+                    });
+                    index++;
+                }
+            }
 
-    //         createdBy: req.user?._id
-    //     });
+            finalData.push({
+                category,
+                files: catFiles
+            });
+        }
 
-    //     const updated = await PatientModel.findByIdAndUpdate(patientId, {
-    //         $set: {
-    //             initialAssementId: assessment._id,
-    //             status: "Assessment Done",
-    //             pastDocuments: finalData
-    //         }
-    //     })
 
-    //     setImmediate(async () => {
-    //         try {
-    //             const summary = await getPatientSummary(files)
-    //             await PatientModel.findByIdAndUpdate(newPatient?._id, {
-    //                 pastDocumentSummary: summary,
-    //             })
-    //         } catch (error) {
-    //             console.error("Summary failed:", error.message);
-    //             await PatientModel.findByIdAndUpdate(newPatient._id, {
-    //                 summaryStatus: "failed"
-    //             });
-    //         }
-    //     })
+        const assessment = await InitialAssesmentModel.create({
+            patientId,
 
-    //     if (updated) {
-    //         return res.status(200).json({
-    //             success: true,
-    //             message: "Initial assessment saved successfully",
-    //             data: assessment
-    //         });
-    //     }
+            vitals: {
+                bp: vitals?.bp || "",
+                heartRate: vitals?.heartRate || "",
+                temperature: vitals?.temperature || "",
+                respRate: vitals?.respRate || "",
+                spo2: vitals?.spo2 || "",
+                weight: vitals?.weight || "",
+                height: vitals?.height || "",
+                bloodgroup: vitals?.bloodgroup || ""
 
-    //     return res.status(201).json({
-    //         success: true,
-    //         message: "Initial assessment saved successfully But Not Attach To Patient",
-    //         data: assessment
-    //     });
-    // } catch (error) {
-    //     console.error("Save Assessment Error:", error.message);
-    //     next(error)
-    // }
+            },
+
+            complaint: initialAssessment?.complaint || "",
+            medicalHistory: initialAssessment?.medicalHistory || "",
+            physicalExam: initialAssessment?.physicalExam || "",
+            notes: initialAssessment?.notes || "",
+
+            selectedSym: initialAssessment?.selectedSym || [],
+
+            createdBy: req.user?._id
+        });
+
+        const updated = await PatientModel.findByIdAndUpdate(patientId, {
+            $set: {
+                initialAssementId: assessment._id,
+                status: "Assessment Done",
+                pastDocuments: finalData
+            }
+        })
+
+        if (mergeWithExistingPatient) {
+
+            setImmediate(async () => {
+                try {
+                    const summary = await getPatientSummary(files)
+                    await PatientModel.findByIdAndUpdate(patientId, {
+                        pastDocumentSummary: summary,
+                    })
+                } catch (error) {
+                    console.error("Summary failed:", error.message);
+                    await PatientModel.findByIdAndUpdate(patientId, {
+                        summaryStatus: "failed"
+                    });
+                }
+            })
+        }
+
+
+
+        if (updated) {
+            return res.status(200).json({
+                success: true,
+                message: "Initial assessment saved successfully",
+                data: assessment,
+                updated
+            });
+        }
+
+        return res.status(201).json({
+            success: true,
+            message: "Initial assessment saved successfully But Not Attach To Patient",
+            data: assessment
+        });
+    } catch (error) {
+        console.error("Save Assessment Error:", error.message);
+        next(error)
+    }
 };
 
 export const getWitNoAssessmentPatient = async (req, res, next) => {
@@ -158,6 +171,7 @@ export const getWitNoAssessmentPatient = async (req, res, next) => {
         }
         const conn = await getConnection(hospital?.tenantDbName);
         const PatientModel = getPatientModel(conn);
+        const InitialAssesmentModel = getInitialAssessmentModel(conn)
 
         // Base query
         let query = { registerarId: profile?.refId, initialAssementId: { $eq: null }, currentPrescriptionId: { $eq: null } };
@@ -191,7 +205,11 @@ export const getWitNoAssessmentPatient = async (req, res, next) => {
         // Fetch patients with population
         const [patients, todayPatients, pendingAssessment, totalPatient] = await Promise.all([
             PatientModel.find(query)
-                .populate("initialAssementId")
+                .populate({
+                    path: "initialAssementId",
+                    model: InitialAssesmentModel
+
+                })
                 // .populate({
                 //     path: "treatmentHistory",
                 //     populate: [
@@ -329,7 +347,6 @@ export const getAssessmentPatients = async (req, res, next) => {
             UserModel.findById(user?.id)
 
         ])
-        console.log("refId", profile);
 
         if (!profile || !profile?.refId) {
             return res.status(400).json({ message: "Profile not found  " });
@@ -346,6 +363,7 @@ export const getAssessmentPatients = async (req, res, next) => {
 
         const conn = await getConnection(hospital?.tenantDbName);
         const PatientModel = getPatientModel(conn);
+        const InitialAssesmentModel = getInitialAssessmentModel(conn)
 
         // const { InitialAssessment: TenantAssessment, Patient: TenantPatient, Prescription: TenantPrescription } = req.tenantModels;
 
@@ -354,7 +372,7 @@ export const getAssessmentPatients = async (req, res, next) => {
 
         const [patients, total] = await Promise.all([
             PatientModel.find(query)
-                // .populate("initialAssementId")
+                .populate({ path: "initialAssementId", model: InitialAssesmentModel })
                 // .populate({
                 //     path: "treatmentHistory",
                 //     populate: [

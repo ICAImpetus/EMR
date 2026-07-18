@@ -13,6 +13,7 @@ import { HospitalContextHook } from '../../../Context/HospitalContext';
 
 const PatientRecords = () => {
   const [patients, setPatients] = useState([]);
+  const [patientHistory, setPatientHistory] = useState([]);
   const [selectedPatient, setSelectedPatient] = useState(null);
   const [pagination, setPagination] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
@@ -24,6 +25,7 @@ const PatientRecords = () => {
   const navigate = useNavigate()
   // Yeh mock data table structure ko maintain karne ke liye hai
   const { request: loadpatient, loading, error } = useApi(doctorApi.getAllPatient)
+  const { request: patientHistoryApi, patientHistoryLoading, patientHistoryError } = useApi(doctorApi.getPatientHistory)
   const { selectedHospital } = HospitalContextHook()
   const handleLoadPatient = async (page = currentPage) => {
     try {
@@ -35,6 +37,17 @@ const PatientRecords = () => {
       console.log(error);
     }
   }
+
+  const handleLoadPatientHistory = async (patientId) => {
+    try {
+      if (!selectedHospital) return
+      const res = await patientHistoryApi({ patientId, hospitalId: selectedHospital })
+      setPatientHistory(res?.data?.treatmentHistory || [])
+    } catch (error) {
+      console.log(error);
+    }
+  }
+
 
   useEffect(() => {
     handleLoadPatient(currentPage)
@@ -277,6 +290,7 @@ const PatientRecords = () => {
                       className="action-btn"
                       onClick={() => {
                         setSelectedPatient(item);
+                        handleLoadPatientHistory(item?._id)
                         // open view modal/page
                       }}
                     >
@@ -406,42 +420,53 @@ const PatientRecords = () => {
                 </h3>
 
                 {selectedPatient.initialAssementId ? (
-                  selectedPatient?.treatmentHistory?.map((his, index) => {
-                    return <div key={index} className="history-item">
-                      <div className="history-header">
-                        <span className="history-date">
-                          {new Date(
-                            his.treatedAt
-                          ).toLocaleDateString()}
-                        </span>
-                        <span className="history-doctor">{`${his?.doctorId?.name}`}</span>
-                      </div>
+                  <>
+                    {patientHistoryLoading && (
+                      <p style={{ textAlign: "center" }}>Loading History...</p>
+                    )}
 
-                      <div className="history-details">
-                        <p>
-                          <strong>Medical History:</strong>{" "}
-                          {showValue(
-                            selectedPatient.initialAssementId.medicalHistory
-                          )}
-                        </p>
+                    {!patientHistoryLoading && patientHistory.length === 0 && (
+                      <p style={{ textAlign: "center" }}>No Records Are Found...</p>
+                    )}
 
-                        <p>
-                          <strong>Current Medications:</strong>{" "}
-                          {showValue(
-                            selectedPatient?.currentPrescriptionId?.prescriptionMediciene
-                          )}
-                        </p>
 
-                        <p>
-                          <strong>Doctor Notes:</strong>{" "}
-                          {showValue(
-                            selectedPatient.initialAssementId.notes
-                          )}
-                        </p>
-                      </div>
-                    </div>
-                  })
+                    {/* Fixed: Added condition wrap and logical && operator */}
+                    {!patientHistoryLoading && patientHistory.length > 0 && patientHistory?.map((his, index) => {
+                      return (
+                        <div key={index} className="history-item">
+                          <div className="history-header">
+                            <span className="history-date">
+                              {new Date(his.treatedAt).toLocaleDateString()}
+                            </span>
+                            <span className="history-doctor">{`${his?.doctorId?.name || 'Unknown Doctor'}`}</span>
+                          </div>
 
+                          <div className="history-details">
+                            <p>
+                              <strong>Medical History:</strong>{" "}
+                              {showValue(
+                                selectedPatient.initialAssementId.medicalHistory
+                              )}
+                            </p>
+
+                            <p>
+                              <strong>Current Medications:</strong>{" "}
+                              {showValue(
+                                selectedPatient?.currentPrescriptionId?.prescriptionMediciene
+                              )}
+                            </p>
+
+                            <p>
+                              <strong>Doctor Notes:</strong>{" "}
+                              {showValue(
+                                selectedPatient.initialAssementId.notes
+                              )}
+                            </p>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </>
                 ) : (
                   <p style={{ textAlign: "center" }}>No medical history found</p>
                 )}
