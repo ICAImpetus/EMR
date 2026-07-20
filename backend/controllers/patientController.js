@@ -1,6 +1,3 @@
-import PatientModel from "../models/patientModel.js";
-import InitialAssesment from "../models/initialAssessmentModel.js";
-import PrescribtionModel from "../models/prescribtionModel.js";
 import { getPaginationOptions, formatPaginationResponse } from "../utills/pagination.js";
 
 
@@ -149,7 +146,7 @@ export const getAllPatients = async (req, res) => {
 export const getAllPatientsAssement = async (req, res) => {
     try {
         const { page, limit, skip } = getPaginationOptions(req);
-        
+
         const query = { patientId: { $exists: true } };
 
         const [assessments, total] = await Promise.all([

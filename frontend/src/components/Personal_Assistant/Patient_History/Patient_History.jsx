@@ -2,8 +2,8 @@ import React, { useState, useEffect, useMemo } from 'react';
 import './Patient_History.css'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faClose, faFilter, faEdit, faList, faStethoscope, faMapMarkedAlt, faEye, faHospitalUser, faUserMd, faPrint, faSearch, faUser, faHistory, faPhone, faPhoneAlt, faExclamationTriangle } from '@fortawesome/free-solid-svg-icons';
-import { useApi } from '../../../api/useApi'; faList
-import { personalAssistantApi } from '../../../api/apiService';
+import { useApi } from '../../../api/useApi';
+import { patientApi } from '../../../api/apiService';
 import { toast } from 'react-toastify';
 import * as XLSX from "xlsx";
 import { saveAs } from "file-saver";
@@ -23,7 +23,7 @@ const PatientHistory = () => {
     })
     const navigate = useNavigate()
     // Yeh mock data table structure ko maintain karne ke liye p.getAllPhai
-    const { request: loadpatient, loading, error } = useApi(personalAssistantApi.getAllPatient)
+    const { request: loadpatient, loading, error } = useApi(patientApi.getAllPatient)
     const { selectedHospital } = HospitalContextHook()
 
     const handleLoadPatient = async (page = currentPage) => {
@@ -116,7 +116,7 @@ const PatientHistory = () => {
         <div className="section active" id="patientHistorySection">
 
             <div className="date-filter">
-                <h2 className="section-title">Patient Records</h2>
+                <h2 className="section-title">Patient History</h2>
                 <div className="search-box1">
                     <FontAwesomeIcon icon={faSearch} />
                     <input

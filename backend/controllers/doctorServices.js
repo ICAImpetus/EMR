@@ -522,26 +522,26 @@ export const getAllPatientRecords = async (req, res) => {
         let query = {}
         // const IntitalAssesmentModel = getIntiti
 
-        const startDate = new Date();
-        startDate.setHours(0, 0, 0, 0);
+        // const startDate = new Date();
+        // startDate.setHours(0, 0, 0, 0);
 
-        const endDate = new Date();
-        endDate.setHours(23, 59, 59, 999);
+        // const endDate = new Date();
+        // endDate.setHours(23, 59, 59, 999);
 
-        if (startDate && endDate) {
-            const start = new Date(startDate);
-            start.setHours(0, 0, 0, 0);
-            const end = new Date(endDate);
-            end.setHours(23, 59, 59, 999);
-            query.updatedAt = { $gte: start, $lte: end };
-        }
-        else if (status === "postponed") {
-            query.status = "Postponed";
-        }
-        else if (status === "cancel") {
-            query.status = "Cancel";
-        }
-        else if (status === "all") { }
+        // if (startDate && endDate) {
+        //     const start = new Date(startDate);
+        //     start.setHours(0, 0, 0, 0);
+        //     const end = new Date(endDate);
+        //     end.setHours(23, 59, 59, 999);
+        //     query.updatedAt = { $gte: start, $lte: end };
+        // }
+        // else if (status === "postponed") {
+        //     query.status = "Postponed";
+        // }
+        // else if (status === "cancel") {
+        //     query.status = "Cancel";
+        // }
+        // else if (status === "all") { }
 
         // const { Prescription: TenantPrescription, InitialAssessment: TenantAssessment, Patient: TenantPatient } = req.tenantModels;
 

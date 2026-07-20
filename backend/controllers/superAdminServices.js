@@ -3,7 +3,7 @@ import { generateToken } from "../utills/jwtToken.js";
 // import HospitalModel from '../models/masterdb/hospital.js';
 // import UserModel from '../models/masterdb/userModel.js';
 import { createAuditLog } from './auditLogServices.js';
-import { getAuditLogModel, getBranchModel, getConnection, getDepartmentModel, getHospitalModel, getPatientModel, getUsertModel, MasterConn } from '../utills/tenantDbManager.js';
+import { getAuditLogModel, getBranchModel, getConnection, getDepartmentModel, getDoctorModel, getHospitalModel, getPatientModel, getUsertModel, MasterConn } from '../utills/tenantDbManager.js';
 // import AuditLog from '../models/masterdb/auditLogModel.js';
 import { getPaginationOptions, formatPaginationResponse } from '../utills/pagination.js';
 import mongoose from 'mongoose';
@@ -719,6 +719,7 @@ export const getHospitalDashboardStats = async (req, res) => {
         const conn = await getConnection(hospital.tenantDbName)
         const Branch = getBranchModel(conn)
         const Department = getDepartmentModel(conn)
+        const DoctorModel = getDoctorModel(conn)
         const Patient = getPatientModel(conn)
         const AuditLog = getAuditLogModel(conn)
 
@@ -734,9 +735,9 @@ export const getHospitalDashboardStats = async (req, res) => {
             recentLogs
         ] = await Promise.all([
             Branch.countDocuments({ isDeleted: false }),
-            UserModel.countDocuments({
-                $or: [{ hospitalId: hospitalId }, { hospitalIds: hospitalId }],
-                role: 'doctor',
+            DoctorModel.countDocuments({
+                // $or: [{ hospitalId: hospitalId }, { hospitalIds: hospitalId }],
+                // role: 'doctor',
                 isDeleted: false
             }),
             Department.countDocuments({ isDeleted: false }),
@@ -763,6 +764,8 @@ export const getHospitalDashboardStats = async (req, res) => {
                 .limit(10)
                 .populate('performedBy', 'name role')
         ]);
+        console.log("doctorCount", doctorCount);
+
 
         return res.status(200).json({
             message: "Hospital specific metrics fetched successfully",

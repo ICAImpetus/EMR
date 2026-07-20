@@ -32,6 +32,11 @@ import assitantRoutes from './routes/assitantRotues.js'; // Kept your specific t
 import commonRoutes from './routes/commonRotutes.js';   // Kept your specific typo to prevent file missing errors
 import prescriptionTemplateRoutes from './routes/prescriptionTemplateRoutes.js';
 
+
+import authRoutes from "./routes/auth.routes.js"
+import userRoutes from "./routes/user.routes.js"
+import hospitalRoutes from "./routes/hospital.routes.js"
+import patientRoutes from "./routes/patient.js"
 // ==========================================
 // 4. CONFIGURATIONS & INITIALIZATION
 // ==========================================
@@ -86,7 +91,12 @@ app.use('/api/v2/assitant', handleApiLimit, assitantRoutes);
 app.use('/api/v2/common', handleApiLimit, commonRoutes);
 app.use('/api/v2/prescription-template', handleApiLimit, prescriptionTemplateRoutes);
 
-// ==========================================
+
+app.use('/api/v2/auth', authRoutes);
+app.use('/api/v2/user', userRoutes);
+app.use('/api/v2/hospital', hospitalRoutes);
+app.use('/api/v2/patient', handleApiLimit, patientRoutes);
+
 // 7. STATIC FILES & SPA FALLBACK
 // ==========================================
 // Uploaded assets

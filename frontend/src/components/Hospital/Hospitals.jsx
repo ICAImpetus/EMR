@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import AddHospitalModal from "./AddHospitalModal";
 import EditHospitalModal from "./EditHospitalModal";
-import { adminApi, superAdminApi } from "../../api/apiService";
+import { hospitalApi } from "../../api/apiService";
 import { toast } from "react-toastify";
 import { useNavigate } from "react-router-dom";
 import Pagination from "../Common/Pagination";
@@ -60,7 +60,7 @@ export default function AllHospitals() {
   const handleDeleteHospital = async (hospitalId) => {
     if (!window.confirm("Are you sure you want to delete this hospital? This action is permanent (soft delete).")) return;
     try {
-      const res = await superAdminApi.deleteHospital(hospitalId);
+      const res = await hospitalApi.deleteHospital(hospitalId);
       if (res.status === 200) {
         toast.success("Hospital deleted successfully");
         await refetchHospital();

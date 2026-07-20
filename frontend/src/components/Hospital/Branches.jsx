@@ -1,19 +1,19 @@
 import React, { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { 
-  Building2, 
-  MapPin, 
-  Phone, 
-  Mail, 
-  Search, 
-  Plus, 
-  Trash2, 
+import {
+  Building2,
+  MapPin,
+  Phone,
+  Mail,
+  Search,
+  Plus,
+  Trash2,
   ShieldCheck,
   ChevronRight,
   ArrowLeft,
   Edit
 } from "lucide-react";
-import { superAdminApi } from "../../api/apiService";
+import { hospitalApi } from "../../api/apiService";
 import AddBranchModal from "./AddBranchModal";
 import EditBranchModal from "./EditBranchModal";
 import "./Hospital.css";
@@ -36,7 +36,7 @@ export default function Branches() {
   const fetchBranches = async (page = currentPage) => {
     try {
       setLoading(true);
-      const res = await superAdminApi.getBranches(hospitalId, { page, limit: 10 });
+      const res = await hospitalApi.getBranches(hospitalId, { page, limit: 10 });
       if (res.status === 200) {
         setData({
           hospital: res.data.data.hospital,
@@ -60,7 +60,7 @@ export default function Branches() {
     setCurrentPage(newPage);
   };
 
-  const filteredBranches = data.branches.filter(branch => 
+  const filteredBranches = data.branches.filter(branch =>
     branch.branchName.toLowerCase().includes(searchTerm.toLowerCase()) ||
     branch.location.toLowerCase().includes(searchTerm.toLowerCase()) ||
     branch.city.toLowerCase().includes(searchTerm.toLowerCase())
@@ -69,7 +69,7 @@ export default function Branches() {
   const handleDeleteBranch = async (branchId) => {
     if (!window.confirm("Are you sure you want to delete this branch? This action is permanent (soft delete).")) return;
     try {
-      const res = await superAdminApi.deleteBranch(branchId);
+      const res = await hospitalApi.deleteBranch(branchId);
       if (res.status === 200) {
         toast.success("Branch deleted successfully");
         fetchBranches();
@@ -98,7 +98,7 @@ export default function Branches() {
     <div className="hospitals-page">
       <div className="hospitals-header-row branches-header">
         <div className="header-left">
-          <button className="back-btn" onClick={() => navigate(`/${role === 'admin' ? 'admin' : 'super-admin'}/${role === 'admin' ? 'hospitals' : 'super-admin-hospitals'}`)}>
+          <button className="back-btn" onClick={() => navigate(`/${role === 'admin' ? 'admin' : 'super-admin'}/hospitals`)}>
             <ArrowLeft size={18} />
             <span>Back</span>
           </button>
@@ -134,9 +134,9 @@ export default function Branches() {
                 <span className="hospital-type">{branch.city}, {branch.state}</span>
               </div>
               {(role === 'superadmin' || role === 'admin') && (
-                <button 
-                  className="more-btn" 
-                  title="Edit Branch" 
+                <button
+                  className="more-btn"
+                  title="Edit Branch"
                   onClick={() => openEditModal(branch)}
                 >
                   <Edit size={18} />
@@ -165,15 +165,15 @@ export default function Branches() {
             </div>
 
             <div className="hospital-card-footer">
-              <button 
-                className="manage-btn" 
-                onClick={() => navigate(`/${role === 'admin' ? 'admin' : 'super-admin'}/branch-detail/${branch._id}`, { 
-                  state: { 
-                    branch: { 
-                      ...branch, 
-                      parentHospital: data.hospital 
-                    } 
-                  } 
+              <button
+                className="manage-btn"
+                onClick={() => navigate(`/${role === 'admin' ? 'admin' : 'super-admin'}/branch-detail/${branch._id}`, {
+                  state: {
+                    branch: {
+                      ...branch,
+                      parentHospital: data.hospital
+                    }
+                  }
                 })}
               >
                 <span>View Details</span>
@@ -189,9 +189,9 @@ export default function Branches() {
         ))}
       </div>
 
-      <Pagination 
-        pagination={pagination} 
-        onPageChange={handlePageChange} 
+      <Pagination
+        pagination={pagination}
+        onPageChange={handlePageChange}
       />
 
       {filteredBranches.length === 0 && (
@@ -202,13 +202,13 @@ export default function Branches() {
         </div>
       )}
 
-      <AddBranchModal 
-        isOpen={isModalOpen} 
-        onClose={() => setIsModalOpen(false)} 
+      <AddBranchModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
         hospitalId={hospitalId}
         onSuccess={fetchBranches}
       />
-      
+
       {selectedBranch && (
         <EditBranchModal
           isOpen={isEditModalOpen}

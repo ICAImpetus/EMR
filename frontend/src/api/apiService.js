@@ -119,3 +119,199 @@ export const prescriptionTemplateApi = {
   getDefaultTemplates: () => API.get('/prescription-template/get-default-templates'),
   renderPrescription: (prescriptionId, hospitalId) => API.get(`/prescription-template/render-prescription?prescriptionId=${prescriptionId}&hospitalId=${hospitalId}`),
 };
+
+const BASE = {
+  AUTH: "/auth",
+  USER: "/user",
+  HOSPITAL: "/hospital",
+  PATIENT: "/patient",
+  DOCTOR: "/doctor",
+};
+export const authApi = {
+  login: (data) => API.post(`${BASE.AUTH}/login`, data),
+
+  getMe: (data) => API.get(`${BASE.AUTH}/getMe`, data),
+};
+
+export const userApi = {
+  getUsers: (params) =>
+    API.get(`${BASE.USER}/users`, { params }),
+
+  addUser: (data) =>
+    API.post(`${BASE.USER}/add-user`, data),
+
+  deleteUser: (userId) =>
+    API.delete(`${BASE.USER}/delete-user?id=${userId}`),
+
+  getAllUsers: (params) =>
+    API.get(`${BASE.USER}/all-users`, { params }),
+};
+
+export const hospitalApi = {
+  getHospitals: (params) =>
+    API.get(`${BASE.HOSPITAL}/all-hospitals`, { params }),
+
+  getHospitalDashboardStats: (hospitalId) =>
+    API.get(
+      `${BASE.HOSPITAL}/hospital-dashboard-stats?hospitalId=${hospitalId}`
+    ),
+
+  getBranches: (hospitalId, params) =>
+    API.get(
+      `${BASE.HOSPITAL}/all-branches?hospitalId=${hospitalId}`,
+      { params }
+    ),
+
+  addHospital: (formData) =>
+    API.post(`${BASE.HOSPITAL}/addHospital`, formData, {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    }),
+
+  updateHospital: (hospitalId, data) =>
+    API.put(
+      `${BASE.HOSPITAL}/update-hospital?hospitalId=${hospitalId}`,
+      data
+    ),
+
+  deleteHospital: (hospitalId) =>
+    API.delete(
+      `${BASE.HOSPITAL}/delete-hospital?id=${hospitalId}`
+    ),
+
+  addBranch: (hospitalId, data) =>
+    API.post(
+      `${BASE.HOSPITAL}/add-branch?hospitalId=${hospitalId}`,
+      data
+    ),
+
+  updateBranch: (branchId, data) =>
+    API.put(
+      `${BASE.HOSPITAL}/update-branch?branchId=${branchId}`,
+      data
+    ),
+
+  deleteBranch: (branchId) =>
+    API.delete(
+      `${BASE.HOSPITAL}/delete-branch?branchId=${branchId}`
+    ),
+
+  addDepartment: (data, hospitalId) =>
+    API.post(
+      `${BASE.HOSPITAL}/new-department${hospitalId ? `?hospitalId=${hospitalId}` : ""
+      }`,
+      data
+    ),
+
+  getDepartmentsByBranch: (branchId, hospitalId, params) =>
+    API.get(
+      `${BASE.HOSPITAL}/all-departments?branchId=${branchId}${hospitalId ? `&hospitalId=${hospitalId}` : ""
+      }`,
+      { params }
+    ),
+
+  assignDoctorToDepartment: (
+    doctorId,
+    departmentId,
+    hospitalId
+  ) =>
+    API.put(
+      `${BASE.HOSPITAL}/assign-doctor-department${hospitalId ? `?hospitalId=${hospitalId}` : ""
+      }`,
+      {
+        doctorId,
+        departmentId,
+      }
+    ),
+
+  getSystemLogs: (params) =>
+    API.get(`${BASE.HOSPITAL}/system-logs`, { params }),
+
+  createPA: (hospitalId, branchId, paData) =>
+    API.post(`${BASE.HOSPITAL}/create-pa`, paData, {
+      params: {
+        hospitalId,
+        branchId,
+      },
+    }),
+
+  addDoctor: (hospitalId, branchId, doctorData) =>
+    API.post(`${BASE.HOSPITAL}/create-doctor`, doctorData, {
+      params: {
+        hospitalId,
+        branchId,
+      },
+    }),
+
+  updateDoctor: (hospitalId, branchId, doctorData) =>
+    API.post(`${BASE.HOSPITAL}/create-doctor`, doctorData, {
+      params: {
+        hospitalId,
+        branchId,
+      },
+    }),
+
+  getDoctorsByBranch: (branchId, hospitalId) =>
+    API.get(
+      `${BASE.HOSPITAL}/get-all-doctors-by-branch?branchId=${branchId}${hospitalId ? `&hospitalId=${hospitalId}` : ""
+      }`
+    ),
+
+  getAssistantByBranch: (branchId, hospitalId) =>
+    API.get(
+      `${BASE.DOCTOR}/get-all-assitant-by-branch?branchId=${branchId}${hospitalId ? `&hospitalId=${hospitalId}` : ""
+      }`
+    ),
+};
+
+
+export const patientApi = {
+
+  registerPatient: (data, params) =>
+    API.post(`${BASE.PATIENT}/register-patient`, data, { params }),
+
+  updatePatient: (data) =>
+    API.post(`${BASE.PATIENT}/update-patient`, data),
+
+  uploadPatientDocuments: (patientId, formData, params) =>
+    API.post(`${BASE.PATIENT}/update-patient`, formData, {
+      params,
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    }),
+
+  fetchIllness: () =>
+    API.get(`${BASE.PATIENT}/illness`),
+
+  loadPatient: (params) =>
+    API.get(`${BASE.PATIENT}/load-patient`, { params }),
+
+  getAllPatient: (params = {}) =>
+    API.get(`${BASE.PATIENT}/all-patient-record`, {
+      params: {
+        startDate: params?.date?.startDate,
+        endDate: params?.date?.endDate,
+        ...params,
+      },
+    }),
+
+  getPatientHistory: (params) =>
+    API.get(`${BASE.PATIENT}/patient-history`, { params }),
+
+  saveInitialAssessments: (data, params) =>
+    API.post(`${BASE.PATIENT}/intital-assement`, data, { params }),
+
+  savePrescribtion: (data) =>
+    API.post(`${BASE.PATIENT}/save-prescribtion`, data),
+
+  summarizePatient: (patientId) =>
+    API.post(`${BASE.PATIENT}/summarize-ai`, { patientId }),
+
+  savePatientSummary: (patientId, summary) =>
+    API.post(`${BASE.PATIENT}/save-summary`, {
+      patientId,
+      summary,
+    }),
+};

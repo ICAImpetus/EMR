@@ -1,5 +1,5 @@
 import { toast } from "react-toastify";
-import { CommonApi } from "../api/apiService";
+import { authApi, CommonApi } from "../api/apiService";
 import React, { createContext, useContext } from "react";
 import { useNavigate } from "react-router-dom";
 import { useApi } from "../api/useApi";
@@ -9,7 +9,7 @@ const UserContext = createContext();
 
 export const GlobalUserContextProvider = ({ children }) => {
     const navigate = useNavigate();
-    const { request: login, loading: isProcessing, error: apiError } = useApi(CommonApi.login);
+    const { request: login, loading: isProcessing, error: apiError } = useApi(authApi.login);
 
 
     // Get user from localStorage initially
@@ -35,7 +35,7 @@ export const GlobalUserContextProvider = ({ children }) => {
                 console.log("parseData", parseData);
 
                 // if (!parseData) return toast.error("Session Expired!")
-                const res = await API.get("/common/getMe");
+                const res = await authApi.getMe();
 
                 const data = res.data;
 

@@ -82,11 +82,8 @@ export const getHospitalModel = () => {
     return MasterConn.models.hospital || MasterConn.model("hospital", HospitalSchema);
 };
 
-export const getAuditLogModel = (conn) => {
-    if (!conn) {
-        throw new Error("DB Connection not found");
-    }
-    return conn.models.auditLogs || conn.model("auditLogs", auditLogSchema);
+export const getAuditLogModel = () => {
+    return MasterConn.models.auditLogs || MasterConn.model("auditLogs", auditLogSchema);
 };
 
 

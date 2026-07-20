@@ -9,7 +9,7 @@ import {
     BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
     PieChart, Pie, Cell, Legend
 } from 'recharts';
-import { superAdminApi } from '../../../api/apiService';
+import { hospitalApi, superAdminApi } from '../../../api/apiService';
 import { useApi } from '../../../api/useApi';
 import { HospitalContextHook } from '../../../Context/HospitalContext';
 
@@ -53,7 +53,7 @@ const SuperAdminDashboard = () => {
     const [loading, setLoading] = useState(true);
 
     // const { request: fetchHospitalsList } = useApi(superAdminApi.getHospitals);
-    const { request: fetchHospitalStats } = useApi(superAdminApi.getHospitalDashboardStats);
+    const { request: fetchHospitalStats } = useApi(hospitalApi.getHospitalDashboardStats);
     const { hospitals, selectedHospital, setSelectedHospital } = HospitalContextHook()
 
     // useEffect(() => {
@@ -169,7 +169,7 @@ const SuperAdminDashboard = () => {
                         className="sa-stat-card"
                         style={{ animationDelay: `${index * 0.05}s` }}
                         onClick={() => {
-                            if (stat.id === 'hosp' || stat.id === 'branch') navigate('/super-admin/super-admin-hospitals');
+                            if (stat.id === 'hosp' || stat.id === 'branch') navigate('/super-admin/hospitals');
                             if (['adm', 'doc', 'pa'].includes(stat.id)) navigate('/super-admin/user-management');
                         }}
                     >

@@ -14,7 +14,7 @@ import {
   ChevronDown,
   Search
 } from 'lucide-react';
-import { superAdminApi } from '../../../api/apiService';
+import { hospitalApi } from '../../../api/apiService';
 import { toast } from 'react-toastify';
 import './AddDoctorModal.css';
 
@@ -202,7 +202,7 @@ const AddPAModal = ({ isOpen, onClose, onSuccess, hospitalId, branchId, initialD
     try {
 
 
-      const res = await superAdminApi.createPA(hospitalId, branchId, formData);
+      const res = await hospitalApi.createPA(hospitalId, branchId, formData);
       if (res.status === 201) {
         toast.success('Personal Assistant created successfully');
         onSuccess && onSuccess();

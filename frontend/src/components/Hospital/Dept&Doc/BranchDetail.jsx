@@ -13,7 +13,7 @@ import {
   ChevronRight,
   Upload
 } from "lucide-react";
-import { superAdminApi } from "../../../api/apiService";
+import { hospitalApi } from "../../../api/apiService";
 import DoctorCard from "./DoctorCard";
 import DepartmentCard from "./DepartmentCard";
 import AddDoctorModal from "./AddDoctorModal";
@@ -59,7 +59,7 @@ const BranchDetail = () => {
       // Robust source: If branch details or the link to parent hospital is missing, fetch full info
       if (!currentBranch || (!currentBranch.hospitalId && !currentBranch.parentHospital)) {
         try {
-          const branchRes = await superAdminApi.getBranchById(branchId);
+          const branchRes = await hospitalApi.getBranchById(branchId);
           if (branchRes.status === 200) {
             currentBranch = branchRes.data.data;
             setBranchDetails(currentBranch);
@@ -75,9 +75,9 @@ const BranchDetail = () => {
       const hospitalId = currentBranch.parentHospital?._id || currentBranch.parentHospital || currentBranch.hospitalId?._id || currentBranch.hospitalId;
 
       const [docRes, deptRes, assisRes] = await Promise.all([
-        superAdminApi.getDoctorsByBranch(branchId, hospitalId),
-        superAdminApi.getDepartmentsByBranch(branchId, hospitalId),
-        superAdminApi.getAssistantByBranch(branchId, hospitalId)
+        hospitalApi.getDoctorsByBranch(branchId, hospitalId),
+        hospitalApi.getDepartmentsByBranch(branchId, hospitalId),
+        hospitalApi.getAssistantByBranch(branchId, hospitalId)
       ]);
 
       if (docRes.status === 200) setDoctors(docRes.data.data);
@@ -109,7 +109,7 @@ const BranchDetail = () => {
   const handleDeleteDoctor = async (id) => {
     if (window.confirm("Are you sure you want to delete this doctor?")) {
       try {
-        await superAdminApi.deleteGenericUser(id);
+        await hospitalApi.deleteGenericUser(id);
         toast.success("Doctor deleted successfully");
         fetchData();
       } catch (error) {

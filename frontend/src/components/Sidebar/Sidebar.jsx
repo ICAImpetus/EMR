@@ -42,7 +42,7 @@ const Sidebar = () => {
             base: "/super-admin",
             items: [
                 { to: "/super-admin/dashboard", icon: faDashboard, label: "Dashboard" },
-                { to: "/super-admin/super-admin-hospitals", icon: faBuilding, label: "Hospitals" },
+                { to: "/super-admin/hospitals", icon: faBuilding, label: "Hospitals" },
                 { to: "/super-admin/patientRecord", icon: faFileAlt, label: "Patient Record" },
                 { to: "/super-admin/user-management", icon: faUsers, label: "User Management" },
                 { to: "/super-admin/system-logs", icon: faDatabase, label: "System Logs" },

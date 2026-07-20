@@ -1,19 +1,19 @@
 
 import React, { useState, useEffect } from 'react';
-import { 
-  Search, 
-  Filter, 
-  ChevronLeft, 
-  ChevronRight, 
-  History, 
-  UserPlus, 
-  UserMinus, 
-  Edit, 
-  ShieldCheck,
-  Calendar,
-  AlertCircle
+import {
+    Search,
+    Filter,
+    ChevronLeft,
+    ChevronRight,
+    History,
+    UserPlus,
+    UserMinus,
+    Edit,
+    ShieldCheck,
+    Calendar,
+    AlertCircle
 } from 'lucide-react';
-import { superAdminApi } from '../../api/apiService';
+import { hospitalApi } from '../../api/apiService';
 import './SystemLogs.css';
 
 const SystemLogs = () => {
@@ -36,7 +36,7 @@ const SystemLogs = () => {
                 targetRole: filters.targetRole || undefined,
                 searchTerm: filters.searchTerm || undefined
             };
-            const res = await superAdminApi.getSystemLogs(params);
+            const res = await hospitalApi.getSystemLogs(params);
             if (res.status === 200) {
                 setLogs(res.data.data);
                 setPagination(res.data.pagination);
@@ -97,19 +97,19 @@ const SystemLogs = () => {
             <div className="logs-controls">
                 <div className="search-wrapper">
                     <Search size={18} className="search-icon" />
-                    <input 
-                        type="text" 
-                        placeholder="Search by name, action or details..." 
+                    <input
+                        type="text"
+                        placeholder="Search by name, action or details..."
                         value={filters.searchTerm}
-                        onChange={(e) => setFilters({...filters, searchTerm: e.target.value})}
+                        onChange={(e) => setFilters({ ...filters, searchTerm: e.target.value })}
                     />
                 </div>
 
                 <div className="filter-group">
-                    <select 
+                    <select
                         className="filter-select"
                         value={filters.action}
-                        onChange={(e) => setFilters({...filters, action: e.target.value})}
+                        onChange={(e) => setFilters({ ...filters, action: e.target.value })}
                     >
                         <option value="">All Actions</option>
                         <option value="USER_CREATED">Creation</option>
@@ -117,10 +117,10 @@ const SystemLogs = () => {
                         <option value="USER_DELETED">Deletions</option>
                     </select>
 
-                    <select 
+                    <select
                         className="filter-select"
                         value={filters.targetRole}
-                        onChange={(e) => setFilters({...filters, targetRole: e.target.value})}
+                        onChange={(e) => setFilters({ ...filters, targetRole: e.target.value })}
                     >
                         <option value="">All Roles</option>
                         <option value="admin">Admin</option>
@@ -204,19 +204,19 @@ const SystemLogs = () => {
                         Showing {(pagination.page - 1) * 20 + 1} - {Math.min(pagination.page * 20, pagination.total)} of {pagination.total} entries
                     </div>
                     <div className="page-controls">
-                        <button 
-                            className="page-btn" 
+                        <button
+                            className="page-btn"
                             disabled={pagination.page === 1}
                             onClick={() => fetchLogs(pagination.page - 1)}
                         >
                             <ChevronLeft size={16} />
                         </button>
-                        <button 
+                        <button
                             className="page-btn active"
                         >
                             {pagination.page}
                         </button>
-                        <button 
+                        <button
                             className="page-btn"
                             disabled={pagination.page === pagination.pages}
                             onClick={() => fetchLogs(pagination.page + 1)}

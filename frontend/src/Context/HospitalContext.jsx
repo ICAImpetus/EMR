@@ -9,7 +9,7 @@ import { useQuery } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 
 import { UserContextHook } from "./UserContext";
-import { superAdminApi } from "../api/apiService";
+import { hospitalApi } from "../api/apiService";
 
 export const HospitalContext = createContext();
 
@@ -45,7 +45,7 @@ export const GlobalHospitalContextProvider = ({ children }) => {
     } = useQuery({
         queryKey: ["hospitals"],
         queryFn: async () => {
-            const res = await superAdminApi.getHospitals();
+            const res = await hospitalApi.getHospitals();
             return res.data;
         },
         enabled: isAdmin,

@@ -18,7 +18,7 @@ import {
   Building2,
   CheckCircle2
 } from 'lucide-react';
-import { superAdminApi } from '../../../api/apiService';
+import { hospitalApi } from '../../../api/apiService';
 import { toast } from 'react-toastify';
 import ValidationErrorDialog from '../../Common/ValidationErrorDialog';
 import './AddDoctorModal.css';
@@ -149,7 +149,7 @@ const AddDoctorModal = ({ isOpen, onClose, onSuccess, hospitalId, branchId, edit
 
   const fetchDepartments = async () => {
     try {
-      const res = await superAdminApi.getDepartmentsByBranch(branchId, hospitalId);
+      const res = await hospitalApi.getDepartmentsByBranch(branchId, hospitalId);
       if (res.status === 200) {
         setDepartments(res.data.data);
       }
@@ -168,7 +168,7 @@ const AddDoctorModal = ({ isOpen, onClose, onSuccess, hospitalId, branchId, edit
     if (!deptSearchTerm) return;
     setIsAddingDept(true);
     try {
-      const res = await superAdminApi.addDepartment({
+      const res = await hospitalApi.addDepartment({
         departmentName: deptSearchTerm,
         description: `Auto-created department for Dr. ${formData.name}`,
         branchId
@@ -299,10 +299,10 @@ const AddDoctorModal = ({ isOpen, onClose, onSuccess, hospitalId, branchId, edit
         editPayload.contact = formData.contactNumber;
         editPayload.whatsappNumber = formData.whatsappNumber;
 
-        await superAdminApi.updateUser(editUser._id, editPayload);
+        await hospitalApi.updateDoctor(editUser._id, editPayload);
         toast.success('Doctor updated successfully');
       } else {
-        const res = await superAdminApi.addDoctor(hospitalId, branchId, payload);
+        const res = await hospitalApi.addDoctor(hospitalId, branchId, payload);
         if (res.status === 201) {
           toast.success('Doctor created successfully');
         }

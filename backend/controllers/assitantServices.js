@@ -262,43 +262,45 @@ export const getAllPatientRecords = async (req, res, next) => {
 
 
         let query = {
-            registerarId: user?.id,
+            // registerarId: user?.id,
             currentPrescriptionId: { $ne: null }
         };
 
         //  Date range filter
-        if (startDate && endDate) {
-            const start = new Date(startDate);
-            start.setHours(0, 0, 0, 0);
+        // if (startDate && endDate) {
+        //     const start = new Date(startDate);
+        //     start.setHours(0, 0, 0, 0);
 
-            const end = new Date(endDate);
-            end.setHours(23, 59, 59, 999);
+        //     const end = new Date(endDate);
+        //     end.setHours(23, 59, 59, 999);
 
-            query.updatedAt = { $gte: start, $lte: end };
-        }
+        //     query.updatedAt = { $gte: start, $lte: end };
+        // }
 
         // Status filters
-        if (status === "today") {
-            const startOfDay = new Date();
-            startOfDay.setHours(0, 0, 0, 0);
+        // if (status === "today") {
+        //     const startOfDay = new Date();
+        //     startOfDay.setHours(0, 0, 0, 0);
 
-            const endOfDay = new Date();
-            endOfDay.setHours(23, 59, 59, 999);
+        //     const endOfDay = new Date();
+        //     endOfDay.setHours(23, 59, 59, 999);
 
-            query.updatedAt = { $gte: startOfDay, $lte: endOfDay };
-        }
+        //     query.updatedAt = { $gte: startOfDay, $lte: endOfDay };
+        // }
 
-        if (status === "postponed") {
-            query.status = "Postponed";
-        }
+        // if (status === "postponed") {
+        //     query.status = "Postponed";
+        // }
 
-        if (status === "cancel") {
-            query.status = "Cancel";
-        }
+        // if (status === "cancel") {
+        //     query.status = "Cancel";
+        // }
 
         // const { InitialAssessment: TenantAssessment, Patient: TenantPatient, Prescription: TenantPrescription } = req.tenantModels;
 
         const { page, limit, skip } = getPaginationOptions(req);
+
+        console.log("query", query);
 
         const [patients, total] = await Promise.all([
             PatientModel.find(query)

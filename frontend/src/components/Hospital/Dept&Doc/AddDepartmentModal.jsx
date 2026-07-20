@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { X, Building2, AlignLeft, Send } from 'lucide-react';
-import { superAdminApi } from '../../../api/apiService';
+import { hospitalApi } from '../../../api/apiService';
 import { toast } from 'react-toastify';
 import ValidationErrorDialog from '../../Common/ValidationErrorDialog';
 import './AddDoctorModal.css'; // Reusing modal styles
@@ -37,7 +37,7 @@ const AddDepartmentModal = ({ isOpen, onClose, onSuccess, branchId, hospitalId }
 
     setLoading(true);
     try {
-      const res = await superAdminApi.addDepartment({
+      const res = await hospitalApi.addDepartment({
         ...formData,
         branchId
       }, hospitalId);
@@ -82,12 +82,12 @@ const AddDepartmentModal = ({ isOpen, onClose, onSuccess, branchId, hospitalId }
                 <label>Department Name *</label>
                 <div className="input-with-icon">
                   <Building2 size={18} />
-                  <input 
-                    type="text" 
-                    name="departmentName" 
-                    value={formData.departmentName} 
-                    onChange={handleChange} 
-                    required 
+                  <input
+                    type="text"
+                    name="departmentName"
+                    value={formData.departmentName}
+                    onChange={handleChange}
+                    required
                     placeholder="e.g. Cardiology, Radiology"
                   />
                 </div>
@@ -97,10 +97,10 @@ const AddDepartmentModal = ({ isOpen, onClose, onSuccess, branchId, hospitalId }
                 <label>Description *</label>
                 <div className="input-with-icon">
                   <AlignLeft size={18} style={{ top: '15px', transform: 'none' }} />
-                  <textarea 
-                    name="description" 
-                    value={formData.description} 
-                    onChange={handleChange} 
+                  <textarea
+                    name="description"
+                    value={formData.description}
+                    onChange={handleChange}
                     required
                     placeholder="Brief description of the department..."
                     rows="3"
@@ -124,9 +124,9 @@ const AddDepartmentModal = ({ isOpen, onClose, onSuccess, branchId, hospitalId }
           </div>
         </form>
       </div>
-      <ValidationErrorDialog 
-        isOpen={showErrorDialog} 
-        onClose={() => setShowErrorDialog(false)} 
+      <ValidationErrorDialog
+        isOpen={showErrorDialog}
+        onClose={() => setShowErrorDialog(false)}
         errors={validationErrors}
       />
     </div>

@@ -18,7 +18,7 @@ import {
   Filter,
 } from "lucide-react";
 import "./Users.css";
-import { superAdminApi } from "../../api/apiService";
+import { userApi } from "../../api/apiService";
 import { UserCog } from "lucide-react";
 import Pagination from "../Common/Pagination";
 import { HospitalContextHook } from "../../Context/HospitalContext";
@@ -196,15 +196,12 @@ const Users = () => {
 
   const { hospitals, selectedHospital, setSelectedHospital } = HospitalContextHook()
 
-  console.log("selectedHospital", selectedHospital);
-
-
   const fetchInitialData = async (page = currentPage) => {
     setLoading(true);
     if (!selectedHospital) return
     try {
       const [usersRes] = await Promise.all([
-        superAdminApi.getAllUsers({ page, limit: 10, hospitalId: selectedHospital }),
+        userApi.getAllUsers({ page, limit: 10, hospitalId: selectedHospital }),
       ]);
 
       setUsers(usersRes.data.data || []);
@@ -230,7 +227,7 @@ const Users = () => {
     e.preventDefault();
     setIsSubmitting(true);
     try {
-      await superAdminApi.addAdminUser(formData)
+      await userApi.addUser(formData)
 
       alert(`${formatRoleName(formData.role)} created successfully`);
       setIsModalOpen(false);
@@ -303,7 +300,7 @@ const Users = () => {
     )
       return;
     try {
-      await superAdminApi.deleteGenericUser(userId);
+      await userApi.deleteUser(userId);
       alert("User deleted successfully");
       fetchInitialData();
     } catch (err) {

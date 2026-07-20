@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { X, Search, Check, Stethoscope, Briefcase } from 'lucide-react';
-import { superAdminApi } from '../../../api/apiService';
+import { hospitalApi } from '../../../api/apiService';
 import { toast } from 'react-toastify';
 import './AddDoctorModal.css';
 
@@ -12,7 +12,7 @@ const AssignDoctorModal = ({ isOpen, onClose, onSuccess, branchId, hospitalId, d
 
   const fetchDoctors = async () => {
     try {
-      const res = await superAdminApi.getDoctorsByBranch(branchId, hospitalId);
+      const res = await hospitalApi.getDoctorsByBranch(branchId, hospitalId);
       if (res.status === 200) {
         setDoctors(res.data.data);
       }
@@ -32,10 +32,10 @@ const AssignDoctorModal = ({ isOpen, onClose, onSuccess, branchId, hospitalId, d
 
   const handleAssign = async () => {
     if (!selectedDoctorId) return toast.error("Please select a doctor");
-    
+
     setLoading(true);
     try {
-      const res = await superAdminApi.assignDoctorToDepartment(selectedDoctorId, departmentId, hospitalId);
+      const res = await hospitalApi.assignDoctorToDepartment(selectedDoctorId, departmentId, hospitalId);
       if (res.status === 200) {
         toast.success(`Doctor assigned to ${departmentName}`);
         onSuccess();
@@ -51,7 +51,7 @@ const AssignDoctorModal = ({ isOpen, onClose, onSuccess, branchId, hospitalId, d
 
   if (!isOpen) return null;
 
-  const filteredDoctors = doctors.filter(doc => 
+  const filteredDoctors = doctors.filter(doc =>
     doc.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
     doc.designation?.toLowerCase().includes(searchTerm.toLowerCase())
   );
@@ -77,9 +77,9 @@ const AssignDoctorModal = ({ isOpen, onClose, onSuccess, branchId, hospitalId, d
         <div className="modal-body" style={{ padding: '0 32px 32px' }}>
           <div className="search-box" style={{ width: '100%', marginBottom: '24px', position: 'relative' }}>
             <Search size={18} style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
-            <input 
-              type="text" 
-              placeholder="Search by doctor name or designation..." 
+            <input
+              type="text"
+              placeholder="Search by doctor name or designation..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               style={{ width: '100%', padding: '12px 14px 12px 42px', borderRadius: '12px', border: '1px solid #e2e8f0', background: '#f8fafc', fontSize: '0.95rem' }}
@@ -89,8 +89,8 @@ const AssignDoctorModal = ({ isOpen, onClose, onSuccess, branchId, hospitalId, d
           <div className="doctor-assignment-list">
             {filteredDoctors.length > 0 ? (
               filteredDoctors.map(doctor => (
-                <div 
-                  key={doctor._id} 
+                <div
+                  key={doctor._id}
                   className={`doctor-assign-item ${selectedDoctorId === doctor._id ? 'selected' : ''}`}
                   onClick={() => setSelectedDoctorId(doctor._id)}
                 >
@@ -124,9 +124,9 @@ const AssignDoctorModal = ({ isOpen, onClose, onSuccess, branchId, hospitalId, d
 
         <div className="modal-footer">
           <button type="button" className="cancel-pill" onClick={onClose} disabled={loading}>Cancel</button>
-          <button 
-            type="button" 
-            className="submit-pill" 
+          <button
+            type="button"
+            className="submit-pill"
             onClick={handleAssign}
             disabled={loading || !selectedDoctorId}
           >
