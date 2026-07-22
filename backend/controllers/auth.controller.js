@@ -3,7 +3,7 @@ import { generateToken } from "../utills/jwtToken.js";
 // import HospitalModel from '../models/masterdb/hospital.js';
 // import UserModel from '../models/masterdb/userModel.js';
 import { createAuditLog } from './auditLogServices.js';
-import { getAuditLogModel, getBranchModel, getConnection, getDepartmentModel, getDoctorModel, getHospitalModel, getPatientModel, getUsertModel, MasterConn } from '../utills/tenantDbManager.js';
+import { getAssistantModel, getAuditLogModel, getBranchModel, getConnection, getDepartmentModel, getDoctorModel, getHospitalModel, getPatientModel, getUsertModel, MasterConn } from '../utills/tenantDbManager.js';
 // import AuditLog from '../models/masterdb/auditLogModel.js';
 import { getPaginationOptions, formatPaginationResponse } from '../utills/pagination.js';
 import mongoose from 'mongoose';
@@ -169,28 +169,35 @@ export const getMe = async (req, res) => {
 export const getProfile = async (req, res) => {
     try {
         const user = req.user;
-        const profile = await UserModel.findById(user.id).lean();
-        if (!profile) return res.status(404).json({ message: "User not found" });
+        const { hospitalId } = req.query
 
-        // Zero-Knowledge Identity Resolution
-        let resolvedHospitalId = null;
-        if (profile.role !== 'superadmin') {
-            const h = await HospitalModel.findOne({
-                $or: [{ staff: profile._id }, { admins: profile._id }],
-                isDeleted: false
-            }).select('_id');
-            if (h) resolvedHospitalId = h._id;
-        }
+        const [hospital, profile] = await Promise.all([
+            HospitalModel.findById(hospitalId).select("tenantDbName").lean(),
+            UserModel.findById(user.id).lean()
+        ])
 
-        // Strip password from output
-        delete profile.password;
+        if (!hospitalId) return res.status(404).json({ message: "Hospital id not found" });
+
+
+        if (!hospital) return res.status(404).json({ message: "Hospital not found" });
+
+
+        if (!profile || !profile?.refId) return res.status(404).json({ message: "User not found" });
+
+
+        const conn = await getConnection(hospital?.tenantDbName)
+        const AssistantModel = getAssistantModel(conn)
+        const DoctorModel = getDoctorModel(conn)
+
+        const assistant = await AssistantModel.findById(profile?.refId).select("assignedDoctors")
+            .populate({ path: "assignedDoctors", model: DoctorModel, select: "name" })
+            .lean()
+
+        if (!assistant) return res.status(404).json({ message: "profile not found" });
 
         return res.status(200).json({
             message: "Success",
-            data: {
-                ...profile,
-                hospitalId: resolvedHospitalId
-            }
+            data: assistant?.assignedDoctors || []
         });
     } catch (error) {
         console.error("Error in getProfile:", error.message);

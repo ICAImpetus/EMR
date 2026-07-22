@@ -72,7 +72,7 @@ const ConsultationQueue = () => {
     setUserProfile(profile);
   }, []);
   //  API Hook
-  const { request: loadpatient, loading } = useApi(patientApi.loadPatient);
+  const { request: loadpatient, loading } = useApi(patientApi.todayPatient);
 
   const { selectedHospital } = HospitalContextHook()
   const { request: getAllIllnessAndPharmacydata, loading: loadillnessAndMedicien, error: errorloadillnessAndMedicien } = useApi(hospitalApi.getAllIllnessAndPharmacydata)

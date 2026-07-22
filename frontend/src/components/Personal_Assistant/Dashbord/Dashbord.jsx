@@ -44,7 +44,7 @@ function Personalassitant() {
   const navigate = useNavigate();
 
   const { selectedHospital } = HospitalContextHook()
-  const { request: loadpatient, loading, error } = useApi(patientApi.loadPatient);
+  const { request: loadpatient, loading, error } = useApi(patientApi.noAssessmentPatient);
 
   const handleLoadPatient = async (page = currentPage) => {
     if (!selectedHospital) return

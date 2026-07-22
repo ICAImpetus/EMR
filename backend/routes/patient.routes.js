@@ -21,9 +21,13 @@ app.get('/verifyUID', verifyToken, patientController.verifyUId);
 app.get('/getAllPatients', patientController.getAllPatients)
 app.get('/patient-history', verifyToken, patientController.getPatientHistory)
 app.get('/getAllPatientsAssement', patientController.getAllPatientsAssement)
+app.get('/no-assessment-patient', verifyToken, patientController.getWitNoAssessmentPatient)
 app.post('/validate-mobile', patientController.validateMobileNo);
-app.get('/getAllPatientsAssement', patientController.getAllPatientsAssement)
 app.get('/all-patient-record', verifyToken, patientController.getAllPatientRecords)
+app.get('/today-Patient', verifyToken, patientController.todayPatient)
+app.post('/save-prescribtion', verifyToken, upload.single("prescriptionImage"), patientController.savePrescribtion)
+
+app.post('/intital-assement', verifyToken, upload.array("documents"), patientController.saveInitialAssessment)
 
 
 export default app;

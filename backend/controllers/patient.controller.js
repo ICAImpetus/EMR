@@ -626,3 +626,484 @@ export const getPatientHistory = async (req, res) => {
         res.status(500).json({ message: "Error fetching patients" });
     }
 };
+
+
+export const todayPatient = async (req, res) => {
+    try {
+
+        const { hospitalId } = req.query;
+        const doctorId = req.user.id;
+        const startOfDay = new Date();
+        startOfDay.setHours(0, 0, 0, 0);
+
+        const endOfDay = new Date();
+        endOfDay.setHours(23, 59, 59, 999);
+
+
+        const profile = await UserModel.findById(doctorId).select("refId").lean()
+
+        if (!profile && !profile?.refId) {
+            return res.status(404).json({ message: "Profile Not Found" });
+        }
+
+        if (!hospitalId) {
+            return res.status(400).json({ message: "Hospital ID is required" });
+        }
+        const hospital = await HospitalModel.findById(hospitalId);
+
+        if (!hospital) {
+            return res.status(404).json({ message: "Hospital not found" });
+        }
+        const conn = await getConnection(hospital?.tenantDbName);
+        const PatientModel = getPatientModel(conn);
+        const InitialAssesmentModel = getInitialAssessmentModel(conn)
+
+        const { page, limit, skip } = getPaginationOptions(req);
+
+        // 1. Fetch patients (No cross-db populate)
+        console.log("profile", profile);
+
+        const [patients, todayConsultations, todayPrescription, totalPatient] = await Promise.all([
+            PatientModel.find({
+                currentDoctorId: profile?.refId,
+                initialAssementId: { $ne: null },
+                currentPrescriptionId: { $eq: null },
+            })
+                .populate({ path: 'initialAssementId', model: InitialAssesmentModel })
+                .sort({ updatedAt: -1 })
+                .skip(skip)
+                .limit(limit)
+                .lean(),
+
+            PatientModel.countDocuments({
+                currentDoctorId: profile?.refId,
+                createdAt: { $gte: startOfDay, $lte: endOfDay }
+            }),
+            PatientModel.countDocuments({
+                currentDoctorId: profile?.refId,
+                createdAt: { $gte: startOfDay, $lte: endOfDay },
+                initialAssementId: { $ne: null },
+                currentPrescriptionId: { $ne: null },
+            }),
+            PatientModel.countDocuments({
+                currentDoctorId: profile?.refId,
+                initialAssementId: { $ne: null },
+                currentPrescriptionId: { $eq: null },
+            }),
+        ]);
+
+
+        // console.log("patients", patients);
+
+        const paginatedData = formatPaginationResponse(patients, totalPatient, page, limit);
+
+        console.log(patients, paginatedData);
+
+        return res.status(200).json({
+            message: 'success',
+            metrices: {
+                readyforConsultation: totalPatient,
+                todayConsultations,
+                todayPrescription
+            },
+
+            ...paginatedData
+
+        })
+    } catch (error) {
+        console.error("Error in todayPatient:", error.message);
+        res.status(500).json({ message: "Error fetching today's patients" });
+    }
+};
+
+
+export const savePrescribtion = async (req, res) => {
+    try {
+        let {
+            hospitalId,
+            patientId,
+            initialAssementId,
+            prescriptionType,
+            prescriptionMediciene,
+            illness,
+            symptoms,
+            labTest,
+        } = req.body;
+
+        if (!hospitalId || !patientId) {
+            return res.status(400).json({
+                success: false,
+                message: "Required fields missing: hospitalId, patientId",
+            });
+        }
+
+        const [hospital, profile] = await Promise.all([
+            HospitalModel.findById(hospitalId).select("tenantDbName").lean(),
+            UserModel.findById(req.user.id).select("refId").lean()
+        ])
+        if (!profile && !profile?.refId) {
+            return res.status(404).json({ message: "Profile not found" });
+        }
+
+        if (!hospital) {
+            return res.status(404).json({ message: "Hospital not found" });
+        }
+        if (typeof labTest === "string") {
+            try { labTest = JSON.parse(labTest); } catch { labTest = []; }
+        }
+
+        const doctorId = profile?.refId;
+        const conn = await getConnection(hospital?.tenantDbName)
+
+        const DoctorModel = getDoctorModel(conn)
+        const PatientModel = getPatientModel(conn)
+        const PrescriptionModel = getPrescriptionModel(conn)
+
+
+
+
+
+        const prescriptionImage = req.file?.path
+            ? req.file?.path
+            : null;
+
+        const doctor = await DoctorModel.findById(doctorId).select("appointmentFees").lean();
+        if (!doctor) {
+            return res.status(404).json({ message: "Doctor not found" });
+        }
+
+
+        const payload = {
+            patientId,
+            initialAssementId,
+            doctorId,
+            hospitalId,
+            prescriptionType,
+            prescriptionMediciene,
+            illness,
+            symptoms,
+            labTest,
+            prescriptionfees: doctor?.appointmentFees,
+            prescriptionImage,
+        };
+
+        const prescription = await PrescriptionModel.create(payload);
+
+        const patient = await PatientModel.findById(patientId);
+        if (!patient) return res.status(404).json({
+            success: false,
+            message: "Patient not found",
+        });
+
+        const updatedPatient = await PatientModel.findByIdAndUpdate(
+            patientId,
+            {
+                currentDoctorId: doctorId,
+                currentPrescriptionId: prescription._id,
+                isPrescbribedDone: true,
+                status: "Prescribed",
+                $push: {
+                    treatmentHistory: {
+                        doctorId,
+                        initialAssementId: initialAssementId,
+                        prescriptionId: prescription._id,
+                        diagnosis: illness,
+                        notes: symptoms,
+                        status: "Prescribed",
+                        treatedAt: new Date(),
+                        pastPatientRecord: patient?.pastDocuments,
+                        addharDocumnets: patient?.addharDocumnets
+                    }
+                }
+            },
+            { new: true }
+        );
+
+        if (!updatedPatient) {
+            return res.status(400).json({ success: false, message: "Patient update failed" });
+        }
+
+        await HospitalModel.findByIdAndUpdate(
+            hospitalId,
+            {
+                $inc: {
+                    totalPrescribtion: 1,
+                    totalRevenue: Number(doctor?.appointmentFees),
+                },
+            },
+            { new: true }
+        );
+
+        // --- Render prescription using hospital template ---
+        try {
+            const { PrescriptionTemplate, InitialAssessment: TenantAssessment } = req.tenantModels;
+            const template = await PrescriptionTemplate.findOne({ isActive: true, isDeleted: false }).lean();
+            if (template) {
+                const assessment = initialAssementId
+                    ? await TenantAssessment.findById(initialAssementId).lean()
+                    : null;
+                const renderedHtml = renderPrescription(template, {
+                    doctor: profile,
+                    patient,
+                    prescription: prescription.toObject(),
+                    assessment,
+                });
+                await TenantPrescription.findByIdAndUpdate(prescription._id, {
+                    renderedHtml,
+                    templateId: template._id,
+                });
+                prescription.renderedHtml = renderedHtml;
+            }
+        } catch (renderErr) {
+            console.error("[Template Render] Non-fatal render error:", renderErr.message);
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "Prescription saved successfully",
+            data: prescription,
+        });
+
+    } catch (error) {
+        console.error("savePrescribtion Error:", error.message);
+        return res.status(500).json({
+            success: false,
+            message: "Internal Server Error",
+            error: error.message,
+        });
+    }
+};
+
+
+export const getWitNoAssessmentPatient = async (req, res, next) => {
+    try {
+        const user = req.user;
+        const { date, status } = req.query;
+
+        if (!user?.id) {
+            return res.status(400).json({ message: "Invalid user" });
+        }
+
+        const { hospitalId } = req.query;
+
+        const profile = await UserModel.findById(user?.id)?.select("refId").lean()
+        if (!profile?.refId) {
+            return res.status(400).json({ message: "Profile Not Found" });
+        }
+        if (!hospitalId) {
+            return res.status(400).json({ message: "Hospital ID is required" });
+        }
+        const hospital = await HospitalModel.findById(hospitalId);
+
+        if (!hospital) {
+            return res.status(404).json({ message: "Hospital not found" });
+        }
+        const conn = await getConnection(hospital?.tenantDbName);
+        const PatientModel = getPatientModel(conn);
+        const InitialAssesmentModel = getInitialAssessmentModel(conn)
+
+        // Base query
+        let query = { registerarId: profile?.refId, initialAssementId: { $eq: null }, currentPrescriptionId: { $eq: null } };
+        const startOfDay = new Date();
+        startOfDay.setHours(0, 0, 0, 0);
+        const endOfDay = new Date();
+        endOfDay.setHours(23, 59, 59, 999);
+
+        // Handle date filter
+        if (date) {
+            const selected = new Date(date);
+            const start = new Date(selected.setHours(0, 0, 0, 0));
+            const end = new Date(selected.setHours(23, 59, 59, 999));
+            query.updatedAt = { $gte: start, $lte: end };
+        }
+        else if (status === "today") {
+            query.updatedAt = { $gte: startOfDay, $lte: endOfDay };
+        }
+        else if (status === "postponed") {
+            query.status = "Postponed";
+        }
+        else if (status === "cancel") {
+            query.status = "Cancel";
+        }
+        // status === "all" → no extra filter
+
+        // const { InitialAssessment: TenantAssessment, Patient: TenantPatient, Prescription: TenantPrescription } = req.tenantModels;
+
+        const { page, limit, skip } = getPaginationOptions(req);
+
+        // Fetch patients with population
+        const [patients, todayPatients, pendingAssessment, totalPatient] = await Promise.all([
+            PatientModel.find(query)
+                .populate({
+                    path: "initialAssementId",
+                    model: InitialAssesmentModel
+
+                })
+                // .populate({
+                //     path: "treatmentHistory",
+                //     populate: [
+                //         { path: "prescriptionId", model: TenantPrescription },
+                //         { path: "initialAssementId", model: TenantAssessment },
+                //     ],
+                // })
+                .sort({ updatedAt: -1 })
+                .skip(skip)
+                .limit(limit)
+                .lean(),
+            PatientModel.countDocuments({ registerarId: user.id, createdAt: { $gte: startOfDay, $lte: endOfDay } }),
+            PatientModel.countDocuments({ registerarId: user.id, initialAssementId: { $eq: null } }),
+            PatientModel.countDocuments(query),
+        ])
+
+
+
+        return res.status(200).json({
+            message: "success",
+            ...formatPaginationResponse(patients, totalPatient, page, limit),
+            metrices: {
+                todayPatient: todayPatients,
+                pendingAssessment: pendingAssessment,
+                patientRecord: totalPatient,
+            },
+        });
+    } catch (error) {
+        console.error("Error in getWitNoAssessmentPatient:", error.message);
+        next(error)
+    }
+};
+
+
+export const saveInitialAssessment = async (req, res, next) => {
+    console.log("req.query ", req.query);
+    console.log("req.logs ", req.body);
+    const files = req.files || [];
+    console.log("files", files);
+
+
+    try {
+        const initialAssessment = req.body || {};
+        const vitals = JSON.parse(initialAssessment?.vitals)
+        const categories = req.body.categories || [];
+        const mergeWithExistingPatient = Boolean(req.body?.mergeWithExistingPatient) || false
+        const counts = req.body.fileCount || [];
+        const { hospitalId, patientId } = req.query;
+
+
+        if (!hospitalId) {
+            return res.status(400).json({ message: "Hospital ID is required" });
+        }
+        const hospital = await HospitalModel.findById(hospitalId);
+
+        if (!hospital) {
+            return res.status(404).json({ message: "Hospital not found" });
+        }
+        const conn = await getConnection(hospital?.tenantDbName);
+
+        const PatientModel = getPatientModel(conn)
+        const InitialAssesmentModel = getInitialAssessmentModel(conn)
+
+
+
+        if (!patientId || !initialAssessment) {
+            return res.status(400).json({
+                success: false,
+                message: "patientId and initialAssessment are required"
+            });
+        }
+
+        const files = req.files || [];
+        let finalData = [];
+        let index = 0;
+
+        for (let i = 0; i < categories.length; i++) {
+            const category = categories[i];
+            const count = parseInt(counts[i] || 0);
+
+            let catFiles = [];
+            for (let j = 0; j < count; j++) {
+                if (files[index]) {
+                    catFiles.push({
+                        path: files[index].path.replace(/\\/g, "/")
+                    });
+                    index++;
+                }
+            }
+
+            finalData.push({
+                category,
+                files: catFiles
+            });
+        }
+
+
+        const assessment = await InitialAssesmentModel.create({
+            patientId,
+
+            vitals: {
+                bp: vitals?.bp || "",
+                heartRate: vitals?.heartRate || "",
+                temperature: vitals?.temperature || "",
+                respRate: vitals?.respRate || "",
+                spo2: vitals?.spo2 || "",
+                weight: vitals?.weight || "",
+                height: vitals?.height || "",
+                bloodgroup: vitals?.bloodgroup || ""
+
+            },
+
+            complaint: initialAssessment?.complaint || "",
+            medicalHistory: initialAssessment?.medicalHistory || "",
+            physicalExam: initialAssessment?.physicalExam || "",
+            notes: initialAssessment?.notes || "",
+
+            selectedSym: initialAssessment?.selectedSym || [],
+
+            createdBy: req.user?._id
+        });
+
+        const updated = await PatientModel.findByIdAndUpdate(patientId, {
+            $set: {
+                initialAssementId: assessment._id,
+                status: "Assessment Done",
+                pastDocuments: finalData
+            }
+        })
+
+        if (mergeWithExistingPatient) {
+
+            setImmediate(async () => {
+                try {
+                    const summary = await getPatientSummary(files)
+                    await PatientModel.findByIdAndUpdate(patientId, {
+                        pastDocumentSummary: summary,
+                    })
+                } catch (error) {
+                    console.error("Summary failed:", error.message);
+                    await PatientModel.findByIdAndUpdate(patientId, {
+                        summaryStatus: "failed"
+                    });
+                }
+            })
+        }
+
+
+
+        if (updated) {
+            return res.status(200).json({
+                success: true,
+                message: "Initial assessment saved successfully",
+                data: assessment,
+                updated
+            });
+        }
+
+        return res.status(201).json({
+            success: true,
+            message: "Initial assessment saved successfully But Not Attach To Patient",
+            data: assessment
+        });
+    } catch (error) {
+        console.error("Save Assessment Error:", error.message);
+        next(error)
+    }
+};

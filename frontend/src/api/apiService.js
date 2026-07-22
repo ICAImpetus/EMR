@@ -131,7 +131,7 @@ export const authApi = {
   login: (data) => API.post(`${BASE.AUTH}/login`, data),
 
   getMe: (data) => API.get(`${BASE.AUTH}/getMe`, data),
-  getProfile: (hospitalId) => API.get(`${BASE.AUTH}/profile`, {
+  getProfile: (hospitalId) => API.get(`${BASE.AUTH}/assistant-profile`, {
     params: {
       hospitalId
     }
@@ -293,8 +293,17 @@ export const patientApi = {
   fetchIllness: () =>
     API.get(`${BASE.PATIENT}/illness`),
 
+
   loadPatient: (params) =>
     API.get(`${BASE.PATIENT}/load-patient`, { params }),
+
+
+  noAssessmentPatient: (params) =>
+    API.get(`${BASE.PATIENT}/no-assessment-patient`, { params }),
+
+  todayPatient: (params) =>
+    API.get(`${BASE.PATIENT}/today-Patient`, { params }),
+
 
   getAllPatient: (params = {}) =>
     API.get(`${BASE.PATIENT}/all-patient-record`, {

@@ -93,7 +93,7 @@ const DashboardComponent = () => {
 
   const { selectedHospital } = HospitalContextHook()
 
-  const { request: loadpatient, loading, error } = useApi(patientApi.loadPatient)
+  const { request: loadpatient, loading, error } = useApi(patientApi.todayPatient)
   const { request: getAllIllnessAndPharmacydata, loading: loadillnessAndMedicien, error: errorloadillnessAndMedicien } = useApi(hospitalApi.getAllIllnessAndPharmacydata)
   const {
     request: getLoadIllness,

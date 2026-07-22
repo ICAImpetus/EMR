@@ -11,7 +11,7 @@ import { getSystemLogs } from "../controllers/auditLogServices.js";
 const app = express.Router()
 
 app.post('/register', authController.signupSuperAdmin)
-app.get('/profile', verifyToken, authController.getProfile)
+app.get('/assistant-profile', verifyToken, authController.getProfile)
 app.put('/edit-profile', upload.none(), verifyToken, authController.editProfile)
 app.get('/getMe', upload.none(), verifyToken, authController.getMe)
 app.post('/login', authController.login)
