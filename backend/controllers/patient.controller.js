@@ -3,7 +3,7 @@ import mongoose from "mongoose";
 // import UserModel from "../models/masterdb/userModel.js";
 import { getPatientSummary } from "../middlewares/getPatientSummary.js";
 import { auditLog } from "../middlewares/apiLogger.middleware.js";
-import { getAssistantModel, getBranchModel, getConnection, getDepartmentModel, getDoctorModel, getHospitalModel, getMasterConnection, getPatientModel, getPrescriptionModel, getUsertModel, MasterConn } from "../utills/tenantDbManager.js";
+import { getAssistantModel, getBranchModel, getConnection, getDepartmentModel, getDoctorModel, getHospitalModel, getInitialAssessmentModel, getMasterConnection, getPatientModel, getPrescriptionModel, getUsertModel, MasterConn } from "../utills/tenantDbManager.js";
 import bcrypt from "bcryptjs";
 import { getPaginationOptions, formatPaginationResponse } from "../utills/pagination.js";
 
@@ -357,3 +357,272 @@ export const patientsByHospitalById = async (req, res, next) => {
         next(error)
     }
 }
+
+
+export const getAllPatientRecords = async (req, res) => {
+    try {
+
+        const { hospitalId } = req.query;
+        if (!hospitalId) {
+            return res.status(400).json({ message: "Hospital ID is required" });
+        }
+        const hospital = await HospitalModel.findById(hospitalId);
+
+        if (!hospital) {
+            return res.status(404).json({ message: "Hospital not found" });
+        }
+        const conn = await getConnection(hospital?.tenantDbName);
+        const PatientModel = getPatientModel(conn);
+        const InitialAssesmentModel = getInitialAssessmentModel(conn)
+        const PrescriptionModel = getPrescriptionModel(conn)
+
+        let query = {}
+        // const IntitalAssesmentModel = getIntiti
+
+        // const startDate = new Date();
+        // startDate.setHours(0, 0, 0, 0);
+
+        // const endDate = new Date();
+        // endDate.setHours(23, 59, 59, 999);
+
+        // if (startDate && endDate) {
+        //     const start = new Date(startDate);
+        //     start.setHours(0, 0, 0, 0);
+        //     const end = new Date(endDate);
+        //     end.setHours(23, 59, 59, 999);
+        //     query.updatedAt = { $gte: start, $lte: end };
+        // }
+        // else if (status === "postponed") {
+        //     query.status = "Postponed";
+        // }
+        // else if (status === "cancel") {
+        //     query.status = "Cancel";
+        // }
+        // else if (status === "all") { }
+
+        // const { Prescription: TenantPrescription, InitialAssessment: TenantAssessment, Patient: TenantPatient } = req.tenantModels;
+
+        const { page, limit, skip } = getPaginationOptions(req);
+
+        const [patients, total] = await Promise.all([
+            PatientModel.find(query)
+                .populate({ path: "currentPrescriptionId", model: PrescriptionModel })
+                .populate({ path: "initialAssementId", model: InitialAssesmentModel })
+                .sort({ updatedAt: -1 })
+                .skip(skip)
+                .limit(limit)
+                .lean(),
+            PatientModel.countDocuments(query)
+        ]);
+
+
+
+        return res.status(200).json({
+            message: "success",
+            data: {
+                data: patients,
+                pagination: formatPaginationResponse([], total, page, limit).pagination
+            }
+        });
+
+    } catch (error) {
+        console.error("Error in getAllPatientRecords:", error.message);
+        res.status(500).json({ message: "Error fetching patients" });
+    }
+};
+
+
+
+export const savePrescribtionData = async (req, res) => {
+    try {
+        const { patientId, doctorId, initialAssesmentId } = req.body
+        // if (!uid) {
+        //     return res.status(400).json({ message: 'patientId is required' })
+        // }
+        // const checkPatient = await PatientModel.findOne({ uid })
+
+        // if (!checkPatient) {
+        //     return res.status(404).json({ message: 'patient is not found' })
+        // }
+
+        const newPrescribtion = PrescribtionModel(req.body)
+        await newPrescribtion.save()
+        return res.status(200).json({ message: 'save successfully' })
+    } catch (error) {
+        console.log('while Initial Assessments', error);
+    }
+}
+
+export const verifyUId = async (req, res) => {
+    console.log(req.query);
+    // const patient = await PatientModel.find()
+    // console.log(patient);
+
+
+    try {
+
+        const { uid, patientId } = req.query
+        if (!uid) {
+            return res.status(400).json({ message: 'uidis required' })
+        }
+
+        const checkPatient = await PatientModel.findOne({})
+
+        if (!checkPatient) {
+            return res.status(404).json({ message: 'patient is not found' })
+        }
+
+        if (checkPatient?.uid === uid) {
+            return res.status(200).json({ message: 'uid is match' })
+        }
+        return res.status(400).json({ message: 'uid is not match' })
+
+    } catch (error) {
+        console.log(`Error${error}`);
+        return res.status(500).json({ message: 'Internal Server Error' })
+    }
+}
+
+export const validateMobileNo = async (req, res, next) => {
+    const { phone, hospitalId } = req.body;
+
+    if (phone === '' || !phone) {
+        return res.status(400).json({
+            message: 'please give phone number'
+        });
+    }
+
+    try {
+        // Use tenant DB if hospitalId is provided
+        if (hospitalId) {
+
+            const tenant = await getTenantConnection(hospitalId);
+            const existPhone = await tenant.models.Patient.findOne({ phone: phone, isDeleted: false });
+
+            if (existPhone) {
+                return res.status(409).json({
+                    success: false,
+                    message: "Phone Number Already Exist!"
+                });
+            }
+            return res.status(200).json({ message: "Success" });
+        }
+
+        // Fallback: no hospitalId context — return success (validation will happen on register)
+        return res.status(200).json({ message: "Success" });
+
+    } catch (error) {
+        console.error("Error in validateMobileNo:", error.message);
+        next(error)
+    }
+}
+export const getAllPatients = async (req, res) => {
+    try {
+
+        const { page, limit, skip } = getPaginationOptions(req);
+
+        const [patients, total] = await Promise.all([
+            PatientModel.find()
+                .skip(skip)
+                .limit(limit),
+            PatientModel.countDocuments()
+        ]);
+
+        return res.status(200).json({
+            message: 'patients fetched',
+            status: 200,
+            ...formatPaginationResponse(patients, total, page, limit)
+        })
+    } catch (error) {
+        console.log(`Error ${error}`);
+        return res.status(500).json({
+            message: 'Internal Server Error',
+            status: 500
+        })
+
+
+    }
+}
+export const getAllPatientsAssement = async (req, res) => {
+    try {
+        const { page, limit, skip } = getPaginationOptions(req);
+
+        const query = { patientId: { $exists: true } };
+
+        const [assessments, total] = await Promise.all([
+            InitialAssesment.find(query)
+                .populate('patientId')
+                .skip(skip)
+                .limit(limit),
+            InitialAssesment.countDocuments(query)
+        ]);
+
+        return res.status(200).json({
+            message: 'patients fetched',
+            status: 200,
+            ...formatPaginationResponse(assessments, total, page, limit)
+        })
+    } catch (error) {
+        console.log(`Error ${error}`);
+        return res.status(500).json({
+            message: 'Internal Server Error',
+            status: 500
+        })
+
+    }
+}
+
+
+
+
+export const getPatientHistory = async (req, res) => {
+    try {
+
+        const { hospitalId, patientId } = req.query;
+        if (!patientId) {
+            return res.status(400).json({ message: "Patient ID is required" });
+        }
+        if (!hospitalId) {
+            return res.status(400).json({ message: "Hospital ID is required" });
+        }
+        const hospital = await HospitalModel.findById(hospitalId);
+
+        if (!hospital) {
+            return res.status(404).json({ message: "Hospital not found" });
+        }
+        const conn = await getConnection(hospital?.tenantDbName);
+        const PatientModel = getPatientModel(conn);
+        const InitialAssesmentModel = getAssistantModel(conn)
+        const PrescriptionModel = getPrescriptionModel(conn)
+        const DoctorModel = getDoctorModel(conn)
+
+
+        // const { Prescription: TenantPrescription, InitialAssessment: TenantAssessment, Patient: TenantPatient } = req.tenantModels;
+
+        const [patient] = await Promise.all([
+            PatientModel.findById(patientId)
+                .select("treatmentHistory")
+                .populate({
+                    path: "treatmentHistory",
+                    populate: [
+                        { path: "initialAssementId", model: InitialAssesmentModel },
+                        { path: "doctorId", model: DoctorModel },
+                        { path: "prescriptionId", model: PrescriptionModel },
+                    ]
+                })
+                .sort({ updatedAt: -1 })
+                .lean(),
+        ]);
+
+
+
+        return res.status(200).json({
+            message: "success",
+            data: patient
+        });
+
+    } catch (error) {
+        console.error("Error in getAllPatientRecords:", error.message);
+        res.status(500).json({ message: "Error fetching patients" });
+    }
+};

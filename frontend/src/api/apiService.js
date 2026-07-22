@@ -131,6 +131,11 @@ export const authApi = {
   login: (data) => API.post(`${BASE.AUTH}/login`, data),
 
   getMe: (data) => API.get(`${BASE.AUTH}/getMe`, data),
+  getProfile: (hospitalId) => API.get(`${BASE.AUTH}/profile`, {
+    params: {
+      hospitalId
+    }
+  }),
 };
 
 export const userApi = {
@@ -263,6 +268,9 @@ export const hospitalApi = {
       `${BASE.DOCTOR}/get-all-assitant-by-branch?branchId=${branchId}${hospitalId ? `&hospitalId=${hospitalId}` : ""
       }`
     ),
+
+  getAllIllnessAndPharmacydata: async () => API.get('/doctor/all-illness-pharma'),
+  getIllnessBySymtomps: async (prompt) => PYTHONAPI.post('/ask', prompt),
 };
 
 
@@ -314,4 +322,12 @@ export const patientApi = {
       patientId,
       summary,
     }),
+  summarizePatientDirect: async (formData, config = {}) => PYTHONAPI.post('/summarise', formData, {
+    ...config,
+    headers: {
+      ...config.headers,
+      'Accept': 'application/json'
+    }
+  }),
+  assessmentsPatient: (params) => API.get("/assitant/get-assessment-patient", { params }),
 };

@@ -4,7 +4,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faEye, faFile, faPlus, faSearch, faClose, faUpload, faCloudUploadAlt } from '@fortawesome/free-solid-svg-icons';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useApi } from '../../../api/useApi';
-import { personalAssistantApi } from '../../../api/apiService';
+import { patientApi, personalAssistantApi } from '../../../api/apiService';
 import Pagination from '../../Common/Pagination';
 import { toast } from 'react-toastify';
 import { HospitalContextHook } from '../../../Context/HospitalContext';
@@ -101,9 +101,9 @@ const Initialassessment = () => {
   }, 100);
 
   // Dummy Data for Tabl
-  const { request: loadpatient, loading, error } = useApi(personalAssistantApi.assessmentsPatient)
-  const { request: saveIntialAssessment, loading: intiLoading, error: intialError } = useApi(personalAssistantApi.saveInitialAssessments)
-  const { request: uploadPatientDocuments, loading: uploadLoading, error: uploadApiError } = useApi(personalAssistantApi.uploadPatientDocuments)
+  const { request: loadpatient, loading, error } = useApi(patientApi.assessmentsPatient)
+  const { request: saveIntialAssessment, loading: intiLoading, error: intialError } = useApi(patientApi.saveInitialAssessments)
+  const { request: uploadPatientDocuments, loading: uploadLoading, error: uploadApiError } = useApi(patientApi.uploadPatientDocuments)
 
   const handleLoadPatient = async (page = currentPage) => {
     try {

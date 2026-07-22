@@ -36,7 +36,7 @@ import prescriptionTemplateRoutes from './routes/prescriptionTemplateRoutes.js';
 import authRoutes from "./routes/auth.routes.js"
 import userRoutes from "./routes/user.routes.js"
 import hospitalRoutes from "./routes/hospital.routes.js"
-import patientRoutes from "./routes/patient.js"
+import patientRoutes from "./routes/patient.routes.js"
 // ==========================================
 // 4. CONFIGURATIONS & INITIALIZATION
 // ==========================================
@@ -95,7 +95,7 @@ app.use('/api/v2/prescription-template', handleApiLimit, prescriptionTemplateRou
 app.use('/api/v2/auth', authRoutes);
 app.use('/api/v2/user', userRoutes);
 app.use('/api/v2/hospital', hospitalRoutes);
-app.use('/api/v2/patient', handleApiLimit, patientRoutes);
+app.use('/api/v2/patient', patientRoutes);
 
 // 7. STATIC FILES & SPA FALLBACK
 // ==========================================

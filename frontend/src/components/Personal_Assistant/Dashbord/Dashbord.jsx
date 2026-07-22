@@ -21,7 +21,7 @@ import {
 import { useApi } from "../../../api/useApi";
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { personalAssistantApi } from "../../../api/apiService";
+import { patientApi } from "../../../api/apiService";
 import Pagination from "../../Common/Pagination";
 import { HospitalContextHook } from "../../../Context/HospitalContext";
 
@@ -44,7 +44,7 @@ function Personalassitant() {
   const navigate = useNavigate();
 
   const { selectedHospital } = HospitalContextHook()
-  const { request: loadpatient, loading, error } = useApi(personalAssistantApi.loadPatient);
+  const { request: loadpatient, loading, error } = useApi(patientApi.loadPatient);
 
   const handleLoadPatient = async (page = currentPage) => {
     if (!selectedHospital) return

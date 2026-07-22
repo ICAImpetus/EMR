@@ -6,7 +6,7 @@ import { faIdCard } from '@fortawesome/free-regular-svg-icons';
 import { calculateAge, extractTextFromImage, indianStates, parseAadhaarText } from '../../../api/Ocr';
 import { toast } from 'react-toastify';
 import { useApi } from '../../../api/useApi';
-import { personalAssistantApi } from '../../../api/apiService';
+import { authApi, patientApi } from '../../../api/apiService';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { UserContextHook } from '../../../Context/UserContext';
 import { HospitalContextHook } from '../../../Context/HospitalContext';
@@ -153,9 +153,9 @@ const NewPatient = () => {
     }));
   };
 
-  const { request: registerPatient, loading: patientLoading, error: patientRegError } = useApi(personalAssistantApi.registerPatient)
-  const { request: updatedPatient, loading: updatePatientLoading, error: updatepatientRegError } = useApi(personalAssistantApi.updatePatient)
-  const { request: fetchProfile, loading: fetchProfileLoading } = useApi(personalAssistantApi.getProfile)
+  const { request: registerPatient, loading: patientLoading, error: patientRegError } = useApi(patientApi.registerPatient)
+  const { request: updatedPatient, loading: updatePatientLoading, error: updatepatientRegError } = useApi(patientApi.updatePatient)
+  const { request: fetchProfile, loading: fetchProfileLoading } = useApi(authApi.getProfile)
 
   const handleDoctorRefresh = async () => {
     if (!selectedHospital) return console.log("hospital not found");

@@ -3,7 +3,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faClose, faFileMedicalAlt, faClipboardList, faUser, faEye, faHospitalUser, faEdit, faPhoneAlt, faStethoscope, faFolder, faHistory, faMapMarkedAlt, faPrint, faSyncAlt, faUserMd, faUserPlus, faSearch, faFilter } from "@fortawesome/free-solid-svg-icons";
 import "./Patient_Record.css"
 import { useApi } from '../../../api/useApi';
-import { doctorApi } from '../../../api/apiService';
+import { patientApi } from '../../../api/apiService';
 import { toast } from 'react-toastify';
 import * as XLSX from "xlsx";
 import { saveAs } from "file-saver";
@@ -24,8 +24,8 @@ const PatientRecords = () => {
   })
   const navigate = useNavigate()
   // Yeh mock data table structure ko maintain karne ke liye hai
-  const { request: loadpatient, loading, error } = useApi(doctorApi.getAllPatient)
-  const { request: patientHistoryApi, patientHistoryLoading, patientHistoryError } = useApi(doctorApi.getPatientHistory)
+  const { request: loadpatient, loading, error } = useApi(patientApi.getAllPatient)
+  const { request: patientHistoryApi, patientHistoryLoading, patientHistoryError } = useApi(patientApi.getPatientHistory)
   const { selectedHospital } = HospitalContextHook()
   const handleLoadPatient = async (page = currentPage) => {
     try {

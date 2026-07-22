@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import "./Dashboard.css";
 import { useApi } from "../../../api/useApi";
-import { doctorApi, prescriptionTemplateApi } from "../../../api/apiService";
+import { hospitalApi, patientApi } from "../../../api/apiService";
 import { toast } from "react-toastify";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faClock, faLink, faFileMedicalAlt, faPrescription, faRupeeSign, faStethoscope, faSyncAlt, faUserPlus } from "@fortawesome/free-solid-svg-icons";
@@ -67,53 +67,54 @@ const DashboardComponent = () => {
 
   const [prescriptionTemplate, setPrescriptionTemplate] = useState(null);
 
-  useEffect(() => {
-    const fetchPrescriptionTemplate = async () => {
-      try {
-        const profile = JSON.parse(localStorage.getItem('profile') || '{}');
-        const hId = currentPatientForPrescription?.hospitalId || profile.hospitalId;
-        if (hId && prescriptionTemplateApi) {
-          const res = await prescriptionTemplateApi.getTemplate(hId);
-          if (res?.data?.data) {
-            setPrescriptionTemplate(res.data.data);
-          } else if (res?.data) {
-            setPrescriptionTemplate(res.data);
-          }
-        }
-      } catch (err) {
-        console.error("Failed to load prescription template:", err);
-      }
-    };
-    if (currentPatientForPrescription || !prescriptionTemplate) {
-      fetchPrescriptionTemplate();
-    }
-  }, [currentPatientForPrescription]);
+  // useEffect(() => {
+  //   const fetchPrescriptionTemplate = async () => {
+  //     try {
+  //       const profile = JSON.parse(localStorage.getItem('profile') || '{}');
+  //       const hId = currentPatientForPrescription?.hospitalId || profile.hospitalId;
+  //       if (hId && prescriptionTemplateApi) {
+  //         const res = await prescriptionTemplateApi.getTemplate(hId);
+  //         if (res?.data?.data) {
+  //           setPrescriptionTemplate(res.data.data);
+  //         } else if (res?.data) {
+  //           setPrescriptionTemplate(res.data);
+  //         }
+  //       }
+  //     } catch (err) {
+  //       console.error("Failed to load prescription template:", err);
+  //     }
+  //   };
+  //   if (currentPatientForPrescription || !prescriptionTemplate) {
+  //     fetchPrescriptionTemplate();
+  //   }
+  // }, [currentPatientForPrescription]);
 
   const navigate = useNavigate()
 
   const { selectedHospital } = HospitalContextHook()
 
-  const { request: loadpatient, loading, error } = useApi(doctorApi.loadPatient)
-  const { request: getAllIllnessAndPharmacydata, loading: loadillnessAndMedicien, error: errorloadillnessAndMedicien } = useApi(doctorApi.getAllIllnessAndPharmacydata)
-  const {
-    request: savePriscribtion,
-    loading: loadingsavePriscribtion,
-    error: errorsavePriscribtion,
-  } = useApi(doctorApi.savePrescribtion);
-
+  const { request: loadpatient, loading, error } = useApi(patientApi.loadPatient)
+  const { request: getAllIllnessAndPharmacydata, loading: loadillnessAndMedicien, error: errorloadillnessAndMedicien } = useApi(hospitalApi.getAllIllnessAndPharmacydata)
   const {
     request: getLoadIllness,
     loading: loadingIllnessBySymptoms,
     error: errorIllnessBySymptoms,
-  } = useApi(doctorApi.getIllnessBySymtomps);
+  } = useApi(hospitalApi.getIllnessBySymtomps);
+
+  const {
+    request: savePriscribtion,
+    loading: loadingsavePriscribtion,
+    error: errorsavePriscribtion,
+  } = useApi(patientApi.savePrescribtion);
+
 
   const {
     request: summarizePatient,
     loading: loadingOldSummary,
-  } = useApi(doctorApi.summarizePatient);
+  } = useApi(patientApi.summarizePatient);
 
-  const { request: summarizePatientDirect } = useApi(doctorApi.summarizePatientDirect);
-  const { request: savePatientSummary } = useApi(doctorApi.savePatientSummary);
+  const { request: summarizePatientDirect } = useApi(patientApi.summarizePatientDirect);
+  const { request: savePatientSummary } = useApi(patientApi.savePatientSummary);
 
 
   const handleLoadIllness = async () => {

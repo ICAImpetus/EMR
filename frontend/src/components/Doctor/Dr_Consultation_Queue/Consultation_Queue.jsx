@@ -2,7 +2,7 @@ import "./Consultation_Queue.css";
 import React, { useEffect, useRef, useState } from "react";
 import Pagination from "../../Common/Pagination";
 import { useApi } from "../../../api/useApi";
-import { doctorApi } from "../../../api/apiService";
+import { hospitalApi, patientApi } from "../../../api/apiService";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faFileMedicalAlt, faLink, faHeartbeat, faHeartBroken, faHistory, faPills, faPrescription, faSave, faSpinner, faSyncAlt, faUserInjured, faUserPlus, faVial, faDownload } from "@fortawesome/free-solid-svg-icons";
 import { faComment, faEye, faEyeSlash } from "@fortawesome/free-regular-svg-icons";
@@ -72,21 +72,21 @@ const ConsultationQueue = () => {
     setUserProfile(profile);
   }, []);
   //  API Hook
-  const { request: loadpatient, loading } = useApi(doctorApi.loadPatient);
+  const { request: loadpatient, loading } = useApi(patientApi.loadPatient);
 
   const { selectedHospital } = HospitalContextHook()
-  const { request: getAllIllnessAndPharmacydata, loading: loadillnessAndMedicien, error: errorloadillnessAndMedicien } = useApi(doctorApi.getAllIllnessAndPharmacydata)
+  const { request: getAllIllnessAndPharmacydata, loading: loadillnessAndMedicien, error: errorloadillnessAndMedicien } = useApi(hospitalApi.getAllIllnessAndPharmacydata)
   const {
     request: savePriscribtion,
     loading: loadingsavePriscribtion,
     error: errorsavePriscribtion,
-  } = useApi(doctorApi.savePrescribtion);
+  } = useApi(patientApi.savePrescribtion);
 
   const {
     request: getLoadIllness,
     loading: loadingIllnessBySymptoms,
     error: errorIllnessBySymptoms,
-  } = useApi(doctorApi.getIllnessBySymtomps);
+  } = useApi(hospitalApi.getIllnessBySymtomps);
 
   //  Load Patients (Same as Dashboard)
   const handleLoadPatient = async (page = currentPage) => {

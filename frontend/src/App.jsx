@@ -53,10 +53,17 @@ function App() {
       <Route path="hospital-branches/:hospitalId" element={<Branches />} />
       <Route path="branch-detail/:branchId" element={<BranchDetail />} />
       {/* <Route path="prescription-template" element={<TemplateManager />} /> */}
-      <Route path="patientRecord" element={<PatientHistory />} />
+      <Route path="patientRecord" element={<PatientRecords />} />
 
       <Route path="user-management" element={<Users />} />
       <Route path="system-logs" element={<SystemLogs />} />
+    </>
+  );
+  const superAdminRoutes = (
+    <>
+      <Route index element={<SuperAdminDashboard />} />
+      <Route path="dashboard" element={<SuperAdminDashboard />} />
+      {commonManagementRoutes}
     </>
   );
   const adminRoutes = (
@@ -71,14 +78,6 @@ function App() {
     <>
       <Route index element={<MDDashboard />} />
       <Route path="dashboard" element={<MDDashboard />} />
-      {commonManagementRoutes}
-    </>
-  );
-
-  const superAdminRoutes = (
-    <>
-      <Route index element={<SuperAdminDashboard />} />
-      <Route path="dashboard" element={<SuperAdminDashboard />} />
       {commonManagementRoutes}
     </>
   );

@@ -31,7 +31,7 @@ const PatientHistory = () => {
         if (!selectedHospital) return
         try {
             const res = await loadpatient({ date, page, limit: 10, hospitalId: selectedHospital })
-            setPatients(res?.data || [])
+            setPatients(res?.data?.data || [])
             setPagination(res?.pagination)
         } catch (error) {
             console.log(error);
@@ -240,6 +240,8 @@ const PatientHistory = () => {
                                 </td>
                             </tr>
                         )}
+                        {console.log("filteredPatients", filteredPatients)
+                        }
                         {!loading &&
                             filteredPatients?.map((item) => (
                                 <tr key={item._id}>
