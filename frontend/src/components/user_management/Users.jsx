@@ -22,6 +22,7 @@ import { userApi } from "../../api/apiService";
 import { UserCog } from "lucide-react";
 import Pagination from "../Common/Pagination";
 import { HospitalContextHook } from "../../Context/HospitalContext";
+import { toast } from "react-toastify";
 
 const SearchableMultiSelect = ({
   options,
@@ -197,15 +198,25 @@ const Users = () => {
   const { hospitals, selectedHospital, setSelectedHospital } = HospitalContextHook()
 
   const fetchInitialData = async (page = currentPage) => {
-    setLoading(true);
+
+    console.log("selecte******dHospital", selectedHospital);
     if (!selectedHospital) return
+
     try {
+      console.log("call 1");
+
+      setLoading(true);
+
       const [usersRes] = await Promise.all([
         userApi.getAllUsers({ page, limit: 10, hospitalId: selectedHospital }),
       ]);
 
+
+
+
       setUsers(usersRes.data.data || []);
       setPagination(usersRes.data.pagination);
+      console.log("call 2");
 
     } catch (err) {
       console.error("Error fetching users:", err);
@@ -227,10 +238,26 @@ const Users = () => {
     e.preventDefault();
     setIsSubmitting(true);
     try {
-      await userApi.addUser(formData)
 
-      alert(`${formatRoleName(formData.role)} created successfully`);
+      if (editUserId) {
+        const res = await userApi.updateUser(editUserId, formData)
+        if (res?.status === 200) {
+
+          toast.success(`${formatRoleName(formData.role)} update successfully`);
+        }
+
+        setEditUserId(null)
+
+      }
+      else {
+        const res = await userApi.addUser(formData)
+        if (res?.status === 200) {
+
+          toast.success(`${formatRoleName(formData.role)} created successfully`);
+        }
+      }
       setIsModalOpen(false);
+
       fetchInitialData();
       resetForm();
 
@@ -239,7 +266,7 @@ const Users = () => {
         isEditMode ? "Error updating user:" : "Error adding user:",
         err,
       );
-      alert(
+      toast.error(
         err.response?.data?.message ||
         (isEditMode ? "Failed to update user" : "Failed to create user."),
       );
@@ -272,11 +299,9 @@ const Users = () => {
       contact: user.contact || "",
       password: "", // blank password for edit, only update if typed
       hospitals:
-        user.hospitalIds && user.hospitalIds.length > 0
-          ? user.hospitalIds.map((h) => h._id)
-          : user.hospitalId
-            ? [user.hospitalId._id || user.hospitalId]
-            : [],
+        user.hospitals && user.hospitals.length > 0
+          ? user.hospitals.map((h) => h._id)
+          : user.hospitals,
       role: user.role || "admin",
       experience: user.experience || "",
       doctorId:
@@ -367,7 +392,9 @@ const Users = () => {
     }));
   };
 
-  if (loading && users.length === 0) {
+  console.log("loading", loading);
+
+  if (loading) {
     return (
       <div className="user-management-loading">
         <Loader2 className="spin-animation" size={40} />

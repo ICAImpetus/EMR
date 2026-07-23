@@ -82,6 +82,8 @@ export const getHospitalModel = () => {
     return MasterConn.models.hospital || MasterConn.model("hospital", HospitalSchema);
 };
 
+
+
 export const getAuditLogModel = () => {
     return MasterConn.models.auditLogs || MasterConn.model("auditLogs", auditLogSchema);
 };

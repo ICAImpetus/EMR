@@ -139,17 +139,25 @@ export const authApi = {
 };
 
 export const userApi = {
-  getUsers: (params) =>
-    API.get(`${BASE.USER}/users`, { params }),
-
+  // CREATE
   addUser: (data) =>
     API.post(`${BASE.USER}/add-user`, data),
 
-  deleteUser: (userId) =>
-    API.delete(`${BASE.USER}/delete-user?id=${userId}`),
-
+  // READ ALL (Supports pagination, search, role filters)
   getAllUsers: (params) =>
     API.get(`${BASE.USER}/all-users`, { params }),
+
+  // READ SINGLE USER BY ID
+  getUserById: (id) =>
+    API.get(`${BASE.USER}/user/${id}`),
+
+  // UPDATE
+  updateUser: (id, data) =>
+    API.put(`${BASE.USER}/update-user/${id}`, data),
+
+  // DELETE
+  deleteUser: (id) =>
+    API.delete(`${BASE.USER}/delete-user/${id}`),
 };
 
 export const hospitalApi = {
@@ -222,12 +230,15 @@ export const hospitalApi = {
     hospitalId
   ) =>
     API.put(
-      `${BASE.HOSPITAL}/assign-doctor-department${hospitalId ? `?hospitalId=${hospitalId}` : ""
-      }`,
+      `${BASE.HOSPITAL}/assign-doctor-department`,
       {
         doctorId,
         departmentId,
+      }, {
+      params: {
+        hospitalId
       }
+    }
     ),
 
   getSystemLogs: (params) =>

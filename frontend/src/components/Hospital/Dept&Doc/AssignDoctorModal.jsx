@@ -10,6 +10,9 @@ const AssignDoctorModal = ({ isOpen, onClose, onSuccess, branchId, hospitalId, d
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedDoctorId, setSelectedDoctorId] = useState(null);
 
+
+
+
   const fetchDoctors = async () => {
     try {
       const res = await hospitalApi.getDoctorsByBranch(branchId, hospitalId);
@@ -29,6 +32,8 @@ const AssignDoctorModal = ({ isOpen, onClose, onSuccess, branchId, hospitalId, d
       setSearchTerm('');
     }
   }, [isOpen, branchId, hospitalId]);
+
+
 
   const handleAssign = async () => {
     if (!selectedDoctorId) return toast.error("Please select a doctor");

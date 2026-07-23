@@ -31,4 +31,7 @@ app.get('/hospital-dashboard-stats', verifyToken, hospitalController.getHospital
 app.get('/get-all-doctors-by-branch', verifyToken, hospitalController.getAllDoctorsByBranch)
 app.get('/get-all-assitant-by-branch', verifyToken, hospitalController.getAllAssistantByBranch)
 
+
+app.put('/assign-doctor-department', verifyToken, hospitalController.assignDoctorToDepartment)
+
 export default app;

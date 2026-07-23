@@ -20,30 +20,15 @@ export const getAllHospitals = async (req, res, next) => {
             const userInDb = await UserModel.findById(user.id);
             if (userInDb) {
                 user.role = userInDb.role;
-                user.hospitalId = userInDb.hospitalId;
-                user.hospitalIds = userInDb.hospitalIds;
+                user.hospitals = userInDb.hospitals;
             }
         }
         if (user.role === 'admin' || user.role === 'medicalDirector') {
-            const profile = await UserModel.findById(user.id || user._id);
 
-            if (!profile) {
-                return res.status(404).json({ message: "User profile not found" });
-            }
+            const hospitals = await HospitalModel.find(
 
-            const assignedIds = new Set();
-            if (profile.hospitalId) assignedIds.add(profile.hospitalId.toString());
-            if (profile.hospitalIds && profile.hospitalIds.length > 0) {
-                profile.hospitalIds.forEach(id => assignedIds.add(id.toString()));
-            }
-
-            const hospitals = await HospitalModel.find({
-                $or: [
-                    { _id: { $in: Array.from(assignedIds) } },
-                    { adminId: profile._id }
-                ],
-                isDeleted: false
-            }).populate('adminId');
+                { _id: { $in: Array.from(user.hospitals) }, isDeleted: false },
+            )
 
             return res.status(200).json({
                 status: 200,
@@ -59,7 +44,6 @@ export const getAllHospitals = async (req, res, next) => {
         const [hospitals, total] = await Promise.all([
             HospitalModel.find({ isDeleted: false })
                 .sort({ updatedAt: -1 })
-                .populate('adminId')
                 .skip(skip)
                 .limit(limit),
             HospitalModel.countDocuments({ isDeleted: false, isPrimary: true })
@@ -645,50 +629,6 @@ export const getAllDepartmentsByBranch = async (req, res) => {
     }
 }
 
-export const assignDoctorToDepartment = async (req, res) => {
-    try {
-        const { doctorId, departmentId } = req.body;
-        if (!doctorId || !departmentId) {
-            return res.status(400).json({ message: "Doctor ID and Department ID are required" });
-        }
-
-        if (!req.tenantModels) {
-            return res.status(400).json({ message: "Hospital context required" });
-        }
-        const { DoctorProfile, Department: TenantDept } = req.tenantModels;
-
-        const profile = await DoctorProfile.findOneAndUpdate(
-            {
-                $or: [
-                    { userId: mongoose.Types.ObjectId.isValid(doctorId) ? doctorId : null },
-                    { _id: mongoose.Types.ObjectId.isValid(doctorId) ? doctorId : null }
-                ]
-            },
-            { $set: { department: departmentId } },
-            { new: true }
-        );
-
-        if (!profile) return res.status(404).json({ message: "Doctor Profile not found in this tenant" });
-
-        await TenantDept.updateMany(
-            { branch: profile.branchId, _id: { $ne: departmentId } },
-            { $pull: { doctors: profile.userId } }
-        );
-
-        const department = await TenantDept.findByIdAndUpdate(
-            departmentId,
-            { $addToSet: { doctors: profile.userId } },
-            { new: true }
-        );
-
-        if (!department) return res.status(404).json({ message: "Department not found" });
-
-        return res.status(200).json({ message: "Doctor assigned successfully", profile, department });
-    } catch (error) {
-        console.error("Error in assignDoctorToDepartment:", error.message);
-        return res.status(500).json({ message: "Internal Server Error", error: error.message });
-    }
-}
 
 export const deleteSingleDepartment = async (req, res, next) => {
     try {
@@ -1003,6 +943,66 @@ export const getAllAssistantByBranch = async (req, res) => {
         return res.status(200).json({ message: "Success", data: profiles });
     } catch (error) {
         console.error("Error in getAllAssistantByBranch:", error.message);
+        return res.status(500).json({ message: "Internal Server Error", error: error.message });
+    }
+}
+
+
+export const assignDoctorToDepartment = async (req, res) => {
+    try {
+        const { doctorId, departmentId } = req.body;
+        const { hospitalId } = req.query;
+
+        if (!doctorId || !departmentId) {
+            return res.status(400).json({ message: "Doctor ID and Department ID are required" });
+        }
+        if (!hospitalId || !mongoose.isValidObjectId(hospitalId)) return res.status(400).json({ message: "hospitalId is required" });
+
+        // Hospital access check is now handled by hospitalAccessCheck middleware
+
+        // const tenant = await getTenantConnection(hospitalId);
+        const hospital = await HospitalModel.findOne({
+            _id: hospitalId,
+            isDeleted: false,
+        }).lean();
+
+        if (!hospital) {
+            return res.status(404).json({
+                success: false,
+                message: "Hospital not found",
+            });
+        }
+
+        const conn = await getConnection(hospital.tenantDbName)
+        const Department = getDepartmentModel(conn)
+        const DoctorModel = getDoctorModel(conn)
+
+
+        const profile = await DoctorModel.findOneAndUpdate(
+            {
+                $or: [
+                    { userId: mongoose.Types.ObjectId.isValid(doctorId) ? doctorId : null },
+                    { _id: mongoose.Types.ObjectId.isValid(doctorId) ? doctorId : null }
+                ]
+            },
+            { $set: { department: departmentId } },
+            { new: true }
+        );
+
+        if (!profile) return res.status(404).json({ message: "Doctor Profile not found in this tenant" });
+
+
+        const department = await Department.findByIdAndUpdate(
+            departmentId,
+            { $addToSet: { doctors: profile.userId } },
+            { new: true }
+        );
+
+        if (!department) return res.status(404).json({ message: "Department not found" });
+
+        return res.status(200).json({ message: "Doctor assigned successfully", profile, department });
+    } catch (error) {
+        console.error("Error in assignDoctorToDepartment:", error.message);
         return res.status(500).json({ message: "Internal Server Error", error: error.message });
     }
 }

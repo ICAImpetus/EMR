@@ -21,13 +21,15 @@ export const GlobalHospitalContextProvider = ({ children }) => {
     const isSuperAdmin = role === "superadmin";
     const isDoctor = role === "doctor";
     const isExecutive = role === "executive";
-    const isAdmin = ["superadmin", "admin", "medicalDirector"].includes(role);
-    console.log("isAdmin", isAdmin);
+    const isMedicalDirector = role === "medicaldirector";
+    const isAdmin = ["superadmin", "admin"].includes(role);
+    console.log("role ", isAdmin);
 
     const isNonAdmin = [
         "doctor",
         "personalAssistant",
         "personalassistant",
+        "medicaldirector"
     ].includes(role);
 
     const [selectedHospital, setSelectedHospital] = useState(null);
@@ -48,7 +50,7 @@ export const GlobalHospitalContextProvider = ({ children }) => {
             const res = await hospitalApi.getHospitals();
             return res.data;
         },
-        enabled: isAdmin,
+        enabled: Boolean(isAdmin || isMedicalDirector),
     });
 
     /**
@@ -74,7 +76,8 @@ export const GlobalHospitalContextProvider = ({ children }) => {
             currentUser?.hospitals?.length &&
             !selectedHospital
         ) {
-            console.log("currentUser.hospitals[0]", currentUser.hospitals[0]);
+
+            console.log("sdfnsdvsgnijk.hospitals[0]", currentUser.hospitals[0]);
             setSelectedHospital(currentUser.hospitals[0]);
             console.log("currentUser.hospitals[0]", currentUser.hospitals[0]);
 
