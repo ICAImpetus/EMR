@@ -8,7 +8,7 @@ import upload from "../middlewares/multer.js";
 const app = express();
 
 
-app.post('/register', verifyToken, upload.fields([{ name: 'files' },
+app.post('/register-patient', verifyToken, upload.fields([{ name: 'files' },
 { name: "aadhaarFront" },
 { name: "aadhaarBack" }
 ]), patientController.registerPatient)

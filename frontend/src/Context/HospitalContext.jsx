@@ -21,7 +21,7 @@ export const GlobalHospitalContextProvider = ({ children }) => {
     const isSuperAdmin = role === "superadmin";
     const isDoctor = role === "doctor";
     const isExecutive = role === "executive";
-    const isAdmin = ["superadmin", "admin"].includes(role);
+    const isAdmin = ["superadmin", "admin", "medicalDirector"].includes(role);
     console.log("isAdmin", isAdmin);
 
     const isNonAdmin = [

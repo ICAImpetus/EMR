@@ -207,16 +207,30 @@
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import "./PA_settings.css";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { faSave, faUserCog } from "@fortawesome/free-solid-svg-icons";
+import { UserContextHook } from "../../../Context/UserContext";
 
 const SettingsComponent = () => {
   const [formData, setFormData] = useState({
     FullName: "",
-    Specialty: "",
-    MedicalLicense: "",
+    Email: "",
+    Contact: "",
+    Experience: ""
   });
   const [Disabled, setDisabled] = useState(true);
+  const { currentUser } = UserContextHook()
+
+  useEffect(() => {
+
+    setFormData({
+      FullName: currentUser?.name || "",
+      Email: currentUser?.email || "",
+      Contact: currentUser?.contact || "",
+      Experience: currentUser?.experience || "",
+    })
+
+  }, [currentUser])
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -267,24 +281,36 @@ const SettingsComponent = () => {
 
           <div className="form-row">
             <div className="form-group">
-              <label>Specialty</label>
+              <label>Email</label>
               <input
-                name="Specialty"
+                name="Email"
                 type="text"
-                placeholder="General Physician"
-                value={formData.Specialty}
+                placeholder="yahoo@gmail.com"
+                value={formData.Email}
                 onChange={handleChange}
                 disabled={Disabled}
               />
             </div>
 
             <div className="form-group">
-              <label>Medical License</label>
+              <label>Contact</label>
               <input
-                name="MedicalLicense"
+                name="Contact"
                 type="text"
-                placeholder="MED123456"
-                value={formData.MedicalLicense}
+                placeholder="+91 7340479570"
+                value={formData.Contact}
+                onChange={handleChange}
+                disabled={Disabled}
+              />
+            </div>
+
+            <div className="form-group">
+              <label>Experience</label>
+              <input
+                name="Experience"
+                type="text"
+                placeholder="ex.2"
+                value={formData.Experience}
                 onChange={handleChange}
                 disabled={Disabled}
               />

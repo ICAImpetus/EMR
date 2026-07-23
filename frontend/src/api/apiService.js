@@ -276,6 +276,8 @@ export const hospitalApi = {
 
 export const patientApi = {
 
+  validateMobileNo: (data) =>
+    API.post(`${BASE.PATIENT}/validate-mobile`, data),
   registerPatient: (data, params) =>
     API.post(`${BASE.PATIENT}/register-patient`, data, { params }),
 

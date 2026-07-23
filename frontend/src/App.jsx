@@ -68,8 +68,8 @@ function App() {
   );
   const adminRoutes = (
     <>
-      <Route index element={<AdminDashboard />} />
-      <Route path="dashboard" element={<AdminDashboard />} />
+      <Route index element={<SuperAdminDashboard />} />
+      <Route path="dashboard" element={<SuperAdminDashboard />} />
       {commonManagementRoutes}
     </>
   );

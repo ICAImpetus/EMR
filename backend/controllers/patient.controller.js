@@ -485,6 +485,7 @@ export const verifyUId = async (req, res) => {
 
 export const validateMobileNo = async (req, res, next) => {
     const { phone, hospitalId } = req.body;
+    console.log("req.query", req.body);
 
     if (phone === '' || !phone) {
         return res.status(400).json({
@@ -492,20 +493,32 @@ export const validateMobileNo = async (req, res, next) => {
         });
     }
 
+    if (!hospitalId || !mongoose.isValidObjectId(hospitalId)) {
+        return res.status(400).json({
+            message: 'hospital id is required'
+        });
+    }
+
+    const hospital = await HospitalModel.findById(hospitalId);
+
+    if (!hospital) {
+        return res.status(404).json({ message: "Hospital not found" });
+    }
+    const conn = await getConnection(hospital?.tenantDbName);
+    const PatientModel = getPatientModel(conn);
+
+
     try {
         // Use tenant DB if hospitalId is provided
-        if (hospitalId) {
 
-            const tenant = await getTenantConnection(hospitalId);
-            const existPhone = await tenant.models.Patient.findOne({ phone: phone, isDeleted: false });
 
-            if (existPhone) {
-                return res.status(409).json({
-                    success: false,
-                    message: "Phone Number Already Exist!"
-                });
-            }
-            return res.status(200).json({ message: "Success" });
+        const existPhone = await PatientModel.findOne({ phone: phone, isDeleted: false });
+
+        if (existPhone) {
+            return res.status(409).json({
+                success: false,
+                message: "Phone Number Already Exist!"
+            });
         }
 
         // Fallback: no hospitalId context — return success (validation will happen on register)
@@ -950,9 +963,9 @@ export const getWitNoAssessmentPatient = async (req, res, next) => {
                 .skip(skip)
                 .limit(limit)
                 .lean(),
-            PatientModel.countDocuments({ registerarId: user.id, createdAt: { $gte: startOfDay, $lte: endOfDay } }),
-            PatientModel.countDocuments({ registerarId: user.id, initialAssementId: { $eq: null } }),
-            PatientModel.countDocuments(query),
+            PatientModel.countDocuments({ registerarId: profile.refId, createdAt: { $gte: startOfDay, $lte: endOfDay } }),
+            PatientModel.countDocuments({ registerarId: profile.refId, initialAssementId: { $eq: null } }),
+            PatientModel.countDocuments({ registerarId: profile.refId }),
         ])
 
 

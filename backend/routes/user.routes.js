@@ -5,6 +5,7 @@ import { verifyToken } from "../utills/jwtToken.js";
 
 const app = express()
 app.get('/all-users', verifyToken, userController.getAllUsers)
+app.post('/add-user', verifyToken, userController.getAllUsers)
 
 
 export default app;

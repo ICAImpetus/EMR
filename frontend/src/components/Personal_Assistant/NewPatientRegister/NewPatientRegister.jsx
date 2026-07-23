@@ -10,6 +10,7 @@ import { authApi, patientApi } from '../../../api/apiService';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { UserContextHook } from '../../../Context/UserContext';
 import { HospitalContextHook } from '../../../Context/HospitalContext';
+import { IndianStatesWithDistricts } from '../../../utils/State';
 
 
 
@@ -155,6 +156,7 @@ const NewPatient = () => {
 
   const { request: registerPatient, loading: patientLoading, error: patientRegError } = useApi(patientApi.registerPatient)
   const { request: updatedPatient, loading: updatePatientLoading, error: updatepatientRegError } = useApi(patientApi.updatePatient)
+  const { request: validateMobileNoApi, loading: validateMobileNoLoading, error: validateMobileNoError } = useApi(patientApi.validateMobileNo)
   const { request: fetchProfile, loading: fetchProfileLoading } = useApi(authApi.getProfile)
 
   const handleDoctorRefresh = async () => {
@@ -316,12 +318,50 @@ const NewPatient = () => {
 
   //   setfilteredsymtomps(filtered);
   // };
+
+
+  const handleValidateNumber = async (contactNumber) => {
+    try {
+      await validateMobileNoApi({
+        hospitalId: selectedHospital,
+        phone: contactNumber
+      });
+    } catch (error) {
+      // Extract string message from error object
+      const message = error?.response?.data?.message || error?.message || "Invalid mobile number";
+      toast.error(message);
+    }
+  };
+
+  useEffect(() => {
+    const contact = patient?.contact?.trim() || "";
+
+    // Validate only when length is exactly between 10 and 12 digits
+    if (contact.length >= 10 && contact.length <= 12) {
+      // Debounce API call by 500ms so it doesn't trigger repeatedly while typing
+      const timer = setTimeout(() => {
+        handleValidateNumber(contact);
+      }, 500);
+
+      return () => clearTimeout(timer); // Cleanup timer if user types another digit quickly
+    }
+  }, [patient?.contact, selectedHospital]);
+
+  const handleStateChange = (e) => {
+    const selectedState = e.target.value;
+    handleChange("state", selectedState);
+    handleChange("city", ""); // Reset city when state changes
+  };
+
+  const availableCities = patient?.state ? IndianStatesWithDistricts[patient.state] || [] : [];
   useEffect(() => {
     const error = updatepatientRegError || patientRegError || null;
     if (error) {
       toast.error(error)
     }
   })
+
+
   if (loading) {
     return <div style={{
       display: 'flex',
@@ -458,29 +498,43 @@ const NewPatient = () => {
           </div>
 
           <div className="form-row">
+            {/* STATE SELECTOR WITH SEARCH */}
             <div className="form-group">
-              <label htmlFor="patientGender">State *</label>
-              <select
-                onChange={(e) => handleChange("state", e.target.value)}
-                value={patient?.state}
-                id="patientGender" className="form-control" required defaultValue="">
-                <option value="" disabled>Select State*</option>
-                {indianStates.map((item, index) => {
-                  return <option key={index} value={item}>{item}</option>
-                })}
-              </select>
-            </div>
-            <div className="form-group">
-              <label htmlFor="patientPhone">City*</label>
+              <label htmlFor="patientState">State *</label>
               <input
-                onChange={(e) => handleChange("city", e.target.value)}
-                value={patient?.city}
-                type="text"
-                id="patientPhone"
+                list="state-options"
+                id="patientState"
                 className="form-control"
-                placeholder="eg.jaipur"
+                placeholder="Search & Select State"
+                value={patient?.state || ""}
+                onChange={handleStateChange}
                 required
               />
+              <datalist id="state-options">
+                {Object.keys(IndianStatesWithDistricts).map((state, index) => (
+                  <option key={index} value={state} />
+                ))}
+              </datalist>
+            </div>
+
+            {/* CITY SELECTOR WITH SEARCH */}
+            <div className="form-group">
+              <label htmlFor="patientCity">City / District *</label>
+              <input
+                list="city-options"
+                id="patientCity"
+                className="form-control"
+                placeholder={patient?.state ? "Search & Select City" : "Select State First"}
+                value={patient?.city || ""}
+                onChange={(e) => handleChange("city", e.target.value)}
+                disabled={!patient?.state} // Disabled until a state is selected
+                required
+              />
+              <datalist id="city-options">
+                {availableCities.map((city, index) => (
+                  <option key={index} value={city} />
+                ))}
+              </datalist>
             </div>
           </div>
 
